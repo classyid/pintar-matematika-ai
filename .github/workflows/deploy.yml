@@ -1,0 +1,85 @@
+name: Deploy ke bintangkelas.cronosstudio.id
+
+# Setiap perubahan di main diuji lalu dideploy ke server. Bisa juga dijalankan manual dari tab
+# Actions (Run workflow). Cara menyiapkan server dan secret: lihat deploy/README.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Deploy dijalankan satu per satu sesuai urutan push.
+concurrency:
+  group: deploy-bintangkelas
+  cancel-in-progress: false
+
+jobs:
+  uji:
+    name: Uji aplikasi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Jalankan uji otomatis
+        run: python -m unittest discover -s tests
+
+  deploy:
+    name: Deploy ke server
+    needs: uji
+    runs-on: ubuntu-latest
+    environment:
+      name: produksi
+      url: ${{ vars.DEPLOY_URL || 'https://bintangkelas.cronosstudio.id' }}
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      DEPLOY_URL: ${{ vars.DEPLOY_URL || 'https://bintangkelas.cronosstudio.id' }}
+    steps:
+      - name: Periksa secret
+        id: cek
+        run: |
+          kurang=""
+          for nama in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!nama}" ] || kurang="$kurang $nama"
+          done
+          if [ -n "$kurang" ]; then
+            echo "::warning::Deploy dilewati karena secret belum diisi:$kurang. Lihat deploy/README.md."
+            echo "siap=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "siap=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Siapkan kunci SSH
+        if: steps.cek.outputs.siap == 'true'
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/kunci_deploy
+          chmod 600 ~/.ssh/kunci_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Perbarui aplikasi di server
+        if: steps.cek.outputs.siap == 'true'
+        # Kunci deploy di server hanya bisa menjalankan perbarui.sh; yang dikirim hanyalah kode commit.
+        run: |
+          ssh -i ~/.ssh/kunci_deploy -p "${DEPLOY_PORT:-22}" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$GITHUB_SHA"
+
+      - name: Periksa situs
+        if: steps.cek.outputs.siap == 'true'
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$DEPLOY_URL/api/topik" \
+            || { echo "::error::Aplikasi sudah diperbarui di server, tetapi $DEPLOY_URL belum bisa dibuka. Periksa proxy nginx, DNS, atau sertifikat SSL."; exit 1; }
+          echo "Situs aktif: $DEPLOY_URL"
+
+      - name: Hapus kunci SSH
+        if: always()
+        run: rm -f ~/.ssh/kunci_deploy
