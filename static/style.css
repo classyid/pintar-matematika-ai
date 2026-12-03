@@ -199,3 +199,15 @@ th:nth-child(4), td:nth-child(4) { white-space: normal; min-width: 130px; }
 /* Kelas pada pilihan mata pelajaran; bacaan berupa percakapan memakai baris baru */
 .pilih-mapel small { font-weight: 600; font-size: .78rem; opacity: .75; margin-left: 4px; }
 .bacaan { white-space: pre-line; }
+
+/* Subtopik (mis. Pengukuran): kotak centang berbentuk pil */
+.subtopik { margin-top: 16px; border: 2px solid var(--utama); }
+.subtopik legend { font-weight: 800; padding: 0 6px; }
+.subtopik .redup { margin: 0 0 10px; font-size: .92rem; }
+.daftar-subtopik { display: flex; flex-wrap: wrap; gap: 10px; }
+.pilih-subtopik { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700;
+  border: 2px solid var(--garis); border-radius: 99px; padding: 8px 16px; background: #fff; }
+.pilih-subtopik input { width: 18px; height: 18px; accent-color: var(--utama); margin: 0; }
+.pilih-subtopik:has(input:checked) { border-color: var(--utama); background: var(--utama-muda); }
+.subtopik .galat { display: block; margin-top: 10px; color: #8f1f2c; font-weight: 700; }
+.subtopik { min-width: 0; }

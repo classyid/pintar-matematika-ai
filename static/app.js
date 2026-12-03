@@ -8,6 +8,7 @@ const KUNCI_MAPEL = "pintar.mapel";
 
 let daftarMapel = null;
 let topikTerpilih = null;
+let subtopikAda = false;     // topik terpilih punya subtopik yang bisa dicentang
 let aktif = null;        // {id, nama_topik, dibuat, soal, jawaban, posisi}
 let detak = null;
 
@@ -118,7 +119,7 @@ async function bukaBeranda() {
 function pilihMapel(kode) {
   simpan(KUNCI_MAPEL, kode);
   topikTerpilih = null;
-  $("mulai").disabled = true;
+  tampilkanSubtopik(null);
   for (const b of $("daftar-mapel").children) b.setAttribute("aria-checked", String(b.dataset.kode === kode));
   const mapel = daftarMapel.find((m) => m.kode === kode);
   let kelompok = null;
@@ -133,7 +134,7 @@ function pilihMapel(kode) {
     b.addEventListener("click", () => {
       topikTerpilih = t.kode;
       for (const x of $("daftar-topik").querySelectorAll(".topik")) x.setAttribute("aria-checked", String(x === b));
-      $("mulai").disabled = false;
+      tampilkanSubtopik(t);
     });
     if (!t.kelompok || t.kelompok === kelompok) return [b];
     kelompok = t.kelompok;       // judul kecil pemisah, mis. "Semester 1"
@@ -150,8 +151,35 @@ function galatNama(ada) {
   $("nama").setAttribute("aria-invalid", String(ada));
 }
 
+// Topik dengan subtopik (mis. Pengukuran) menampilkan kotak centang; semuanya tercentang di awal.
+function tampilkanSubtopik(t) {
+  const daftar = (t && t.subtopik) || [];
+  subtopikAda = daftar.length > 0;
+  $("subtopik").hidden = !subtopikAda;
+  $("subtopik-judul").textContent = subtopikAda ? `Pilih subtopik ${t.nama}` : "Pilih subtopik";
+  $("daftar-subtopik").replaceChildren(...daftar.map((s) => {
+    const label = document.createElement("label");
+    label.className = "pilih-subtopik";
+    label.innerHTML = `<input type="checkbox" value="${aman(s.kode)}" checked><span>${aman(s.nama)}</span>`;
+    label.querySelector("input").addEventListener("change", perbaruiTombolMulai);
+    return label;
+  }));
+  perbaruiTombolMulai();
+}
+
+function subtopikTerpilih() {
+  return [...$("daftar-subtopik").querySelectorAll("input:checked")].map((i) => i.value);
+}
+
+function perbaruiTombolMulai() {
+  const kosong = subtopikAda && subtopikTerpilih().length === 0;
+  $("subtopik-galat").hidden = !kosong;
+  $("mulai").disabled = !topikTerpilih || kosong;
+}
+
 async function mulaiLatihan() {
   if (!topikTerpilih) return;
+  if (subtopikAda && subtopikTerpilih().length === 0) return;
   if (!$("nama").value.trim()) {
     galatNama(true);
     $("nama").focus();
@@ -163,7 +191,9 @@ async function mulaiLatihan() {
   try {
     const nama = $("nama").value.trim();
     simpan(KUNCI_NAMA, nama);
-    const l = await api("/api/latihan", { nama, topik: topikTerpilih });
+    const data = { nama, topik: topikTerpilih };
+    if (subtopikAda) data.subtopik = subtopikTerpilih();
+    const l = await api("/api/latihan", data);
     await hapusLatihanAktif().catch(() => {});     // latihan lama yang ditinggalkan ikut dibatalkan
     aktif = { id: l.id, nama_topik: `${l.mapel} · ${l.nama_topik}`, mulai: Date.now(), soal: l.soal,
       jawaban: l.soal.map(() => null), posisi: 0 };
@@ -172,7 +202,7 @@ async function mulaiLatihan() {
   } catch (e) {
     pesan(e.message);
   } finally {
-    $("mulai").disabled = false;
+    perbaruiTombolMulai();
   }
 }
 

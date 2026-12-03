@@ -38,7 +38,7 @@ Mengacu pada materi matematika kelas 4 SD:
 | `pembulatan` | Nilai Tempat & Pembulatan | nilai tempat, nilai angka, pembulatan, penaksiran, membandingkan bilangan |
 | `keliling-luas` | Keliling & Luas Bangun Datar | persegi, persegi panjang, segitiga |
 | `bangun-datar` | Bangun Datar | jenis kurva (terbuka/tertutup, sederhana/tidak sederhana); segi banyak beraturan dan tidak beraturan; segitiga dan segiempat (jenis, sifat, nama); komposisi dan dekomposisi bangun datar — sebagian soal bergambar |
-| `pengukuran` | Pengukuran | satuan panjang, berat, waktu, volume, kuantitas (lusin, kodi, rim) |
+| `pengukuran` | Pengukuran | lima subtopik yang bisa dipilih satu atau beberapa sekaligus: **panjang** (km–mm), **berat** (ton–gram), **volume** (kl–ml), **waktu** (abad–detik, jam), **kuantitas** (lusin, kodi, rim, gros). Soal dibagi rata di antara subtopik yang dipilih |
 | `soal-cerita` | Soal Cerita | soal cerita satu dan dua langkah, termasuk uang |
 | `campuran` | Campuran Semua Topik | 20 soal diambil merata dari semua topik di atas |
 
@@ -294,7 +294,7 @@ data/latihan.db     dibuat otomatis saat pertama dijalankan
 | Metode | Alamat | Fungsi |
 |---|---|---|
 | GET | `/api/topik` | daftar mata pelajaran beserta topiknya |
-| POST | `/api/latihan` | mulai latihan baru `{nama, topik}` → 20 soal **tanpa kunci** |
+| POST | `/api/latihan` | mulai latihan baru `{nama, topik, subtopik?}` → 20 soal **tanpa kunci**. `subtopik` (daftar kode) hanya untuk topik yang punya subtopik; tanpa `subtopik` berarti semua |
 | GET | `/api/latihan/{id}` | latihan berjalan (soal saja) atau latihan selesai (lengkap dengan kunci & pembahasan) |
 | POST | `/api/latihan/{id}/batal` | batalkan latihan yang belum dikumpulkan; datanya dihapus dan tidak masuk Riwayat |
 | POST | `/api/latihan/{id}/jawab` | kumpulkan `{jawaban: [0-3 atau null] × 20}` → dinilai & disimpan |
@@ -315,6 +315,7 @@ Latihan yang sudah dikumpulkan tidak bisa dikumpulkan ulang (nilai tidak bisa di
 | `jawaban` | TEXT (JSON) | jawaban siswa |
 | `benar` | INTEGER | jumlah benar |
 | `nilai` | INTEGER | 0–100 |
+| `subtopik` | TEXT (JSON), boleh kosong | kode subtopik yang dipilih (mis. `["panjang", "waktu"]`); kolom ini ditambahkan otomatis ke database lama |
 | `durasi` | INTEGER | lama pengerjaan (detik) |
 
 ## 8. Menjalankan

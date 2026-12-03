@@ -60,6 +60,36 @@ class UjiSoal(unittest.TestCase):
                       "bd_komposisi_persegi", "bd_susun_gambar"):
             self.assertIn(wajib, nama)
 
+    def test_pengukuran_per_subtopik(self):
+        import itertools
+        import re
+        kata = {"panjang": r"\b(km|hm|dam|dm|cm|mm|meteran)\b",
+                "berat": r"\b(kg|gram|ons|dag|ton|kuintal|pon|timbangan)\b",
+                "volume": r"\b(liter|ml|kl|hl|dal|dl|cl|cc)\b",
+                "waktu": r"\b(menit|detik|jam|hari|minggu|bulan|tahun|abad|windu|dasawarsa|pukul)\b",
+                "kuantitas": r"\b(lusin|kodi|rim|gros|lembar)\b"}
+        semua = [s["kode"] for s in soal.SUBTOPIK_UKUR]
+        self.assertEqual(semua, list(kata))
+        for kode in semua:                       # satu subtopik: tidak ada satuan subtopik lain
+            lain = "|".join(kata[k] for k in semua if k != kode)
+            for benih in range(40):
+                for s in soal.buat_latihan("pengukuran", rng=random.Random(benih), subtopik=[kode]):
+                    # Pengecoh boleh memakai satuan lain (mis. "gram" untuk soal jarak); soal dan
+                    # jawaban benarnya tidak.
+                    isi = " ".join([s["teks"], str(s["pilihan"][s["benar"]])])
+                    self.assertIsNone(re.search(lain, isi), (kode, isi))
+        for n in range(1, len(semua) + 1):       # semua kombinasi: 20 soal unik dan sah
+            for kombo in itertools.combinations(semua, n):
+                for benih in range(15):
+                    daftar = soal.buat_latihan("pengukuran", rng=random.Random(benih), subtopik=list(kombo))
+                    self.assertEqual(len({s["teks"] for s in daftar}), 20)
+                    for s in daftar:
+                        self.assertEqual(len(set(s["pilihan"])), 4, s)
+        with self.assertRaises(ValueError):
+            soal.buat_latihan("pengukuran", subtopik=["suhu"])
+        with self.assertRaises(ValueError):
+            soal.buat_latihan("perkalian", subtopik=["panjang"])
+
     def test_latihan_berikutnya_berbeda(self):
         a = [s["teks"] for s in soal.buat_latihan("perkalian")]
         b = [s["teks"] for s in soal.buat_latihan("perkalian")]
@@ -397,6 +427,51 @@ class UjiApi(unittest.TestCase):
         self.assertEqual(self.minta(f"/api/latihan/{latihan['id']}/batal", {})[0], 409)
         _, catatan = self.minta("/api/riwayat")
         self.assertIn(latihan["id"], [x["id"] for x in catatan["latihan"]])
+
+    def test_latihan_dengan_subtopik(self):
+        status, latihan = self.minta("/api/latihan", {"nama": "Budi", "topik": "pengukuran",
+                                                      "subtopik": ["waktu", "panjang", "waktu"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(latihan["subtopik"], ["panjang", "waktu"])
+        self.assertEqual(latihan["nama_topik"], "Pengukuran (Panjang, Waktu)")
+        self.minta(f"/api/latihan/{latihan['id']}/jawab", {"jawaban": [None] * 20})
+        _, catatan = self.minta("/api/riwayat")
+        baris = next(x for x in catatan["latihan"] if x["id"] == latihan["id"])
+        self.assertEqual((baris["nama_topik"], baris["subtopik"]), ("Pengukuran (Panjang, Waktu)", ["panjang", "waktu"]))
+        # Tanpa pilihan, atau semua dipilih: semua subtopik dan nama topik polos.
+        _, semua = self.minta("/api/latihan", {"nama": "Budi", "topik": "pengukuran"})
+        self.assertEqual((semua["nama_topik"], len(semua["subtopik"])), ("Pengukuran", 5))
+        _, biasa = self.minta("/api/latihan", {"nama": "Budi", "topik": "perkalian"})
+        self.assertEqual((biasa["nama_topik"], biasa["subtopik"]), ("Perkalian", None))
+        for salah, pesan in ((["suhu"], "Subtopik tidak dikenal: suhu."), ([], "Pilih minimal satu subtopik."),
+                             ("panjang", "Subtopik harus berupa daftar kode subtopik.")):
+            status, galat = self.minta("/api/latihan", {"nama": "Budi", "topik": "pengukuran", "subtopik": salah})
+            self.assertEqual((status, galat["galat"]), (400, pesan))
+        status, galat = self.minta("/api/latihan", {"nama": "Budi", "topik": "perkalian", "subtopik": ["panjang"]})
+        self.assertEqual((status, galat["galat"]), (400, "Topik ini tidak memiliki subtopik."))
+        status, topik = self.minta("/api/topik")
+        ukur = next(t for t in topik["mapel"][0]["topik"] if t["kode"] == "pengukuran")
+        self.assertEqual([s["kode"] for s in ukur["subtopik"]], ["panjang", "berat", "volume", "waktu", "kuantitas"])
+
+    def test_database_lama_diperbarui(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            lama = Path(tmp) / "lama.db"
+            db = sqlite3.connect(lama)
+            db.execute("CREATE TABLE latihan (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL, "
+                       "topik TEXT NOT NULL, dibuat TEXT NOT NULL, selesai TEXT, soal TEXT NOT NULL, "
+                       "jawaban TEXT, benar INTEGER, nilai INTEGER, durasi INTEGER)")
+            db.execute("INSERT INTO latihan (nama, topik, dibuat, selesai, soal, jawaban, benar, nilai, durasi) "
+                       "VALUES ('Ani', 'pengukuran', '2026-11-01T08:00:00', '2026-11-01T08:10:00', '[]', '[]', 18, 90, 600)")
+            db.commit()
+            db.close()
+            db = app.buka_db(lama)
+            try:
+                self.assertIn("subtopik", {b[1] for b in db.execute("PRAGMA table_info(latihan)")})
+                catatan = app.riwayat(db)["latihan"]
+                self.assertEqual([(c["nama"], c["nilai"], c["nama_topik"]) for c in catatan], [("Ani", 90, "Pengukuran")])
+            finally:
+                db.close()
 
     def test_masukan_tidak_sah(self):
         self.assertEqual(self.minta("/api/latihan", {"nama": "Budi", "topik": "kalkulus"})[0], 400)
