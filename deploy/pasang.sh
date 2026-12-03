@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pasang atau perbarui aplikasi Bintang Kelas (Pintar Matematika) di server. Jalankan sebagai root:
+# Pasang atau perbarui aplikasi Bintang Kelas di server. Jalankan sebagai root:
 #
 #   bash pasang.sh            pasang/perbarui aplikasi sebagai layanan systemd
 #   bash pasang.sh --nginx    sekaligus teruskan domain ke aplikasi lewat nginx (reverse proxy)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pintar Matematika — server latihan soal Matematika dan Bahasa Inggris SD kelas 4.
+"""Bintang Kelas — server latihan soal SD (Matematika, Bahasa Inggris, IPAS, Bahasa Sunda).
 
 Jalankan:  python3 app.py   lalu buka http://localhost:8000
 Hanya memakai pustaka standar Python. Hasil latihan disimpan di SQLite.
@@ -23,6 +23,9 @@ STATIS = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/favicon.ico": ("favicon.ico", "image/x-icon"),
+    "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
 }
 MAKS_BADAN = 64 * 1024
 
@@ -153,7 +156,7 @@ def riwayat(db):
 # ---------------------------------------------------------------------- HTTP
 
 class Penangan(BaseHTTPRequestHandler):
-    server_version = "PintarMatematika/1.0"
+    server_version = "BintangKelas/1.0"
 
     def log_message(self, fmt, *args):
         if not getattr(self.server, "senyap", False):
@@ -237,7 +240,7 @@ def buat_server(host="127.0.0.1", port=8000, db_path=DB_BAWAAN, senyap=False):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Pintar Matematika — latihan soal SD kelas 4")
+    p = argparse.ArgumentParser(description="Bintang Kelas — latihan soal SD")
     p.add_argument("--host", default="127.0.0.1",
                    help="alamat server (pakai 0.0.0.0 agar bisa diakses perangkat lain)")
     p.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
@@ -245,7 +248,7 @@ def main():
     a = p.parse_args()
     server = buat_server(a.host, a.port, a.db)
     tampil = "localhost" if a.host in ("127.0.0.1", "0.0.0.0") else a.host
-    print(f"Pintar Matematika berjalan di http://{tampil}:{server.server_port}")
+    print(f"Bintang Kelas berjalan di http://{tampil}:{server.server_port}")
     print(f"Hasil latihan disimpan di {a.db}")
     print("Tekan Ctrl+C untuk berhenti.")
     try:
