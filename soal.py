@@ -11,6 +11,15 @@ from math import cos, gcd, hypot, radians, sin
 
 JUMLAH_SOAL = 20
 
+# Subtopik pengukuran; siswa boleh memilih beberapa sekaligus.
+SUBTOPIK_UKUR = [
+    {"kode": "panjang", "nama": "Panjang"},
+    {"kode": "berat", "nama": "Berat"},
+    {"kode": "volume", "nama": "Volume"},
+    {"kode": "waktu", "nama": "Waktu"},
+    {"kode": "kuantitas", "nama": "Kuantitas (lusin, kodi, rim)"},
+]
+
 TOPIK = [
     {"kode": "tambah-kurang", "nama": "Penjumlahan & Pengurangan", "ikon": "➕",
      "ket": "Bilangan ribuan sampai puluh ribuan"},
@@ -29,7 +38,7 @@ TOPIK = [
     {"kode": "bangun-datar", "nama": "Bangun Datar", "ikon": "🔷",
      "ket": "Kurva, segi banyak, segitiga & segiempat, komposisi"},
     {"kode": "pengukuran", "nama": "Pengukuran", "ikon": "📏",
-     "ket": "Satuan panjang, berat, waktu, volume"},
+     "ket": "Panjang, berat, volume, waktu (bisa pilih beberapa)", "subtopik": SUBTOPIK_UKUR},
     {"kode": "soal-cerita", "nama": "Soal Cerita", "ikon": "📖",
      "ket": "Soal cerita sehari-hari"},
     {"kode": "campuran", "nama": "Campuran Semua Topik", "ikon": "🌈",
@@ -1071,39 +1080,166 @@ def bd_sisi_berhadapan(r):
 
 # ----------------------------------------------------------------- pengukuran
 
-_KONVERSI = [  # (satuan besar, satuan kecil, faktor, batas atas bilangan)
-    ("km", "m", 1000, 25), ("m", "cm", 100, 50), ("cm", "mm", 10, 90),
-    ("kg", "gram", 1000, 20), ("kg", "ons", 10, 40), ("kuintal", "kg", 100, 30),
-    ("ton", "kg", 1000, 12), ("jam", "menit", 60, 12), ("menit", "detik", 60, 15),
-    ("liter", "ml", 1000, 15), ("hari", "jam", 24, 7), ("minggu", "hari", 7, 12),
-    ("tahun", "bulan", 12, 9), ("lusin", "buah", 12, 12), ("kodi", "buah", 20, 9),
-    ("rim", "lembar", 500, 8), ("abad", "tahun", 100, 9), ("windu", "tahun", 8, 9),
-]
+SATUAN_UKUR = {  # subtopik: [(satuan besar, satuan kecil, faktor, batas atas bilangan)]
+    "panjang": [("km", "m", 1000, 25), ("km", "hm", 10, 30), ("hm", "m", 100, 20), ("dam", "m", 10, 40),
+                ("m", "dm", 10, 60), ("m", "cm", 100, 50), ("dm", "cm", 10, 60), ("cm", "mm", 10, 90)],
+    "berat": [("kg", "gram", 1000, 20), ("kg", "ons", 10, 40), ("ons", "gram", 100, 30), ("kg", "dag", 100, 15),
+              ("kuintal", "kg", 100, 30), ("ton", "kg", 1000, 12), ("ton", "kuintal", 10, 20)],
+    "volume": [("liter", "ml", 1000, 15), ("kl", "liter", 1000, 9), ("hl", "liter", 100, 20),
+               ("dal", "liter", 10, 40), ("liter", "dl", 10, 50), ("liter", "cl", 100, 20)],
+    "waktu": [("jam", "menit", 60, 12), ("menit", "detik", 60, 15), ("hari", "jam", 24, 7),
+              ("minggu", "hari", 7, 12), ("tahun", "bulan", 12, 9), ("abad", "tahun", 100, 9),
+              ("windu", "tahun", 8, 9), ("dasawarsa", "tahun", 10, 9)],
+    "kuantitas": [("lusin", "buah", 12, 12), ("kodi", "buah", 20, 9), ("rim", "lembar", 500, 8),
+                  ("gros", "buah", 144, 5)],
+}
+_SIFAT_UKUR = {"panjang": "paling panjang", "berat": "paling berat", "volume": "paling banyak isinya",
+               "waktu": "paling lama", "kuantitas": "paling banyak"}
 
 
-def uk_turun(r):
-    besar, kecil, f, maks = r.choice(_KONVERSI)
-    n = r.randint(2, maks)
-    return angka(r, f"{n} {besar} = … {kecil}", n * f,
-                 f"1 {besar} = {fmt(f)} {kecil}, jadi {n} {besar} = {n} × {fmt(f)} = {fmt(n * f)} {kecil}",
-                 salah=[n * f * 10, n * f // 10 if n * f % 10 == 0 else n * f + f, n * f + f, n * f - f])
+def _uk_turun(daftar):
+    def buat(r):
+        besar, kecil, f, maks = r.choice(daftar)
+        n = r.randint(2, maks)
+        return angka(r, f"{n} {besar} = … {kecil}", n * f,
+                     f"1 {besar} = {fmt(f)} {kecil}, jadi {n} {besar} = {n} × {fmt(f)} = {fmt(n * f)} {kecil}",
+                     salah=[n * f * 10, n * f // 10 if n * f % 10 == 0 else n * f + f, n * f + f, n * f - f])
+    return buat
 
 
-def uk_naik(r):
-    besar, kecil, f, maks = r.choice(_KONVERSI)
-    n = r.randint(2, maks)
-    return angka(r, f"{fmt(n * f)} {kecil} = … {besar}", n,
-                 f"1 {besar} = {fmt(f)} {kecil}, jadi {fmt(n * f)} {kecil} = {fmt(n * f)} : {fmt(f)} = {n} {besar}",
-                 salah=[n * 10, n * f])
+def _uk_naik(daftar):
+    def buat(r):
+        besar, kecil, f, maks = r.choice(daftar)
+        n = r.randint(2, maks)
+        return angka(r, f"{fmt(n * f)} {kecil} = … {besar}", n,
+                     f"1 {besar} = {fmt(f)} {kecil}, jadi {fmt(n * f)} {kecil} = {fmt(n * f)} : {fmt(f)} = {n} {besar}",
+                     salah=[n * 10, n * f])
+    return buat
 
 
-def uk_gabung(r):
-    besar, kecil, f, maks = r.choice([k for k in _KONVERSI if k[2] >= 60])
-    n = r.randint(1, min(maks, 9))
-    m = r.randrange(f // 20, f, f // 20) if f % 20 == 0 else r.randint(1, f - 1)
-    return angka(r, f"{n} {besar} + {fmt(m)} {kecil} = … {kecil}", n * f + m,
-                 f"{n} {besar} = {fmt(n * f)} {kecil}, lalu {fmt(n * f)} + {fmt(m)} = {fmt(n * f + m)} {kecil}",
-                 salah=[n + m, n * 10 + m, n * f * 10 + m, n * f - m])
+def _bagian(r, f):
+    """Bilangan satuan kecil yang kurang dari satu satuan besar."""
+    return r.randrange(f // 20, f, f // 20) if f % 20 == 0 else r.randint(1, f - 1)
+
+
+def _uk_gabung(daftar):
+    def buat(r):
+        besar, kecil, f, maks = r.choice(daftar)
+        n, m = r.randint(1, min(maks, 9)), _bagian(r, f)
+        return angka(r, f"{n} {besar} + {fmt(m)} {kecil} = … {kecil}", n * f + m,
+                     f"{n} {besar} = {fmt(n * f)} {kecil}, lalu {fmt(n * f)} + {fmt(m)} = {fmt(n * f + m)} {kecil}",
+                     salah=[n + m, n * 10 + m, n * f * 10 + m, n * f - m])
+    return buat
+
+
+def _uk_kurang(daftar):
+    def buat(r):
+        besar, kecil, f, maks = r.choice(daftar)
+        n, m = r.randint(2, min(maks, 9)), _bagian(r, f)
+        return angka(r, f"{n} {besar} − {fmt(m)} {kecil} = … {kecil}", n * f - m,
+                     f"{n} {besar} = {fmt(n * f)} {kecil}, lalu {fmt(n * f)} − {fmt(m)} = {fmt(n * f - m)} {kecil}",
+                     salah=[n * f + m, abs(n - m), n * f])
+    return buat
+
+
+def _uk_banding(daftar, sifat):
+    def buat(r):
+        besar, kecil, f, maks = r.choice(daftar)
+        batas = min(maks, 6)
+        nilai = set()
+        while len(nilai) < 4:
+            nilai.add(r.randint(1, batas) * f if r.random() < 0.5 else r.randint(f // 2 or 1, batas * f))
+        tulis = {v: (f"{fmt(v // f)} {besar}" if v % f == 0 and r.random() < 0.7 else f"{fmt(v)} {kecil}")
+                 for v in nilai}
+        terbesar = max(nilai)
+        rincian = ", ".join(f"{tulis[v]} = {fmt(v)} {kecil}" for v in sorted(nilai))
+        return teks_pilihan(r, f"Manakah yang {sifat}?", tulis[terbesar],
+                            [tulis[v] for v in nilai if v != terbesar],
+                            f"Samakan satuannya dulu (1 {besar} = {fmt(f)} {kecil}): {rincian}. "
+                            f"Yang {sifat} adalah {tulis[terbesar]}.")
+    return buat
+
+
+def _uk_butir(daftar):
+    def buat(r):
+        teks, jawab, salah, bahas = r.choice(daftar)
+        return teks_pilihan(r, teks, jawab, r.sample(salah, 3), bahas)
+    return buat
+
+
+_BUTIR_UKUR = {
+    "panjang": [
+        ("Satuan yang tepat untuk mengukur jarak antarkota adalah …", "km", ["cm", "mm", "gram"],
+         "Jarak antarkota sangat jauh, jadi diukur dengan kilometer (km)."),
+        ("Satuan yang tepat untuk mengukur panjang pensil adalah …", "cm", ["km", "kg", "liter"],
+         "Pensil pendek, jadi diukur dengan sentimeter (cm)."),
+        ("Satuan yang tepat untuk mengukur tinggi pintu kelas adalah …", "m", ["km", "kg", "ml"],
+         "Tinggi pintu sekitar 2 meter."),
+        ("Satuan yang tepat untuk mengukur tebal sebuah buku adalah …", "mm", ["km", "hm", "liter"],
+         "Tebal buku kecil sekali, jadi diukur dengan milimeter (mm)."),
+        ("Alat untuk mengukur panjang meja adalah …", "meteran", ["timbangan", "gelas ukur", "jam"],
+         "Panjang diukur dengan penggaris atau meteran."),
+        ("Pada tangga satuan panjang, setiap turun satu tangga dikali …", "10", ["100", "1.000", "60"],
+         "Tangga satuan panjang: km, hm, dam, m, dm, cm, mm. Setiap turun satu tangga dikali 10."),
+        ("Setengah meter sama dengan … cm", "50", ["5", "500", "25"], "1 m = 100 cm, jadi setengah meter = 50 cm."),
+    ],
+    "berat": [
+        ("Satuan yang tepat untuk mengukur berat sekarung beras adalah …", "kg", ["gram", "ml", "cm"],
+         "Sekarung beras berat, biasanya diukur dengan kilogram (kg)."),
+        ("Satuan yang tepat untuk mengukur berat sebutir permen adalah …", "gram", ["ton", "kuintal", "km"],
+         "Permen sangat ringan, jadi diukur dengan gram."),
+        ("Satuan yang tepat untuk mengukur berat sebuah truk adalah …", "ton", ["gram", "ons", "cm"],
+         "Truk sangat berat, jadi diukur dengan ton."),
+        ("Alat untuk mengukur berat badan adalah …", "timbangan", ["meteran", "gelas ukur", "termometer"],
+         "Berat diukur dengan timbangan."),
+        ("Setengah kilogram sama dengan … gram", "500", ["50", "5.000", "250"], "1 kg = 1.000 gram, setengahnya 500 gram."),
+        ("1 pon sama dengan … gram", "500", ["100", "1.000", "250"], "1 pon = 0,5 kg = 500 gram."),
+        ("1 ons sama dengan … gram", "100", ["10", "1.000", "50"], "1 ons = 1 hg = 100 gram."),
+    ],
+    "volume": [
+        ("Satuan yang tepat untuk mengukur banyaknya air dalam ember adalah …", "liter", ["kg", "cm", "gram"],
+         "Air dalam ember diukur dengan liter."),
+        ("Satuan yang tepat untuk sekali minum obat sirup adalah …", "ml", ["kl", "liter", "kg"],
+         "Sekali minum obat sirup hanya sedikit, misalnya 5 ml."),
+        ("Satuan yang tepat untuk mengukur isi air dalam tangki besar penampung desa adalah …", "kl",
+         ["ml", "cl", "gram"], "Air yang sangat banyak diukur dengan kiloliter (kl)."),
+        ("Alat untuk mengukur volume air adalah …", "gelas ukur", ["timbangan", "meteran", "jam"],
+         "Volume zat cair diukur dengan gelas ukur."),
+        ("1 liter sama dengan … dm³", "1", ["10", "100", "1.000"], "1 liter = 1 dm³."),
+        ("1 ml sama dengan … cc", "1", ["10", "100", "1.000"], "1 ml = 1 cc (cm³)."),
+        ("Setengah liter sama dengan … ml", "500", ["50", "5.000", "250"], "1 liter = 1.000 ml, setengahnya 500 ml."),
+    ],
+    "waktu": [
+        ("Satuan yang tepat untuk lama perjalanan dari Jakarta ke Bandung dengan mobil adalah …", "jam",
+         ["detik", "abad", "windu"], "Perjalanan itu memakan waktu beberapa jam."),
+        ("Satuan yang tepat untuk lama lari 100 meter adalah …", "detik", ["jam", "hari", "bulan"],
+         "Lari 100 meter hanya berlangsung beberapa detik."),
+        ("Alat untuk mengukur waktu adalah …", "jam", ["meteran", "timbangan", "gelas ukur"],
+         "Waktu diukur dengan jam atau stopwatch."),
+        ("Setengah jam sama dengan … menit", "30", ["50", "15", "60"], "1 jam = 60 menit, setengahnya 30 menit."),
+        ("Seperempat jam sama dengan … menit", "15", ["25", "30", "45"], "1 jam = 60 menit, seperempatnya 15 menit."),
+        ("1 tahun (bukan tahun kabisat) sama dengan … hari", "365", ["360", "366", "356"],
+         "1 tahun biasa = 365 hari; tahun kabisat = 366 hari."),
+        ("1 tahun sama dengan … minggu", "52", ["12", "48", "100"], "1 tahun kira-kira 52 minggu."),
+    ],
+    "kuantitas": [
+        ("Satuan yang biasa dipakai untuk menghitung kertas dalam jumlah banyak adalah …", "rim",
+         ["kodi", "lusin", "liter"], "1 rim = 500 lembar kertas."),
+        ("Satuan yang biasa dipakai untuk menghitung kain atau pakaian dalam jumlah banyak adalah …", "kodi",
+         ["rim", "liter", "gros"], "1 kodi = 20 helai."),
+        ("Satuan yang biasa dipakai untuk menghitung piring atau gelas adalah …", "lusin",
+         ["rim", "kodi", "ton"], "1 lusin = 12 buah."),
+        ("1 gros sama dengan … lusin", "12", ["10", "20", "144"], "1 gros = 12 lusin = 144 buah."),
+        ("Setengah lusin sama dengan … buah", "6", ["12", "5", "24"], "1 lusin = 12 buah, setengahnya 6 buah."),
+    ],
+}
+
+PEMBANGKIT_UKUR = {
+    kode: [_uk_turun(SATUAN_UKUR[kode]), _uk_naik(SATUAN_UKUR[kode]), _uk_gabung(SATUAN_UKUR[kode]),
+           _uk_kurang(SATUAN_UKUR[kode]), _uk_banding(SATUAN_UKUR[kode], _SIFAT_UKUR[kode]),
+           _uk_butir(_BUTIR_UKUR[kode])]
+    for kode in SATUAN_UKUR
+}
 
 
 def uk_waktu(r):
@@ -1119,13 +1255,7 @@ def uk_waktu(r):
         f"{tulis(awal)} ditambah {lama} menit = pukul {tulis(awal + lama)}")
 
 
-def uk_banding(r):
-    besar, kecil, f, maks = r.choice([k for k in _KONVERSI if k[2] in (10, 100, 1000)])
-    n = r.randint(2, min(maks, 9))
-    m = r.randint(1, 9) * f // 10
-    return angka(r, f"{n} {besar} − {fmt(m)} {kecil} = … {kecil}", n * f - m,
-                 f"{n} {besar} = {fmt(n * f)} {kecil}, lalu {fmt(n * f)} − {fmt(m)} = {fmt(n * f - m)} {kecil}",
-                 salah=[n * f + m, abs(n - m), n * f])
+PEMBANGKIT_UKUR["waktu"] += [uk_waktu]
 
 
 # ---------------------------------------------------------------- soal cerita
@@ -1260,7 +1390,7 @@ PEMBANGKIT = {
         # komposisi dan dekomposisi
         bd_dekomposisi_segitiga, bd_komposisi_persegi, bd_susun_gambar, bd_susun_teori, bd_susun_teori,
     ],
-    "pengukuran": [uk_turun, uk_naik, uk_gabung, uk_waktu, uk_banding],
+    "pengukuran": [buat for daftar in PEMBANGKIT_UKUR.values() for buat in daftar],
     "soal-cerita": [sc_tambah, sc_kurang, sc_kali, sc_bagi, sc_harga, sc_kembalian, sc_dua_langkah,
                     sc_bus, sc_tabung, sc_rata, sc_lari],
 }
@@ -1307,8 +1437,20 @@ def rakit(pembangkit, topik, kode_campuran, jumlah, r):
     return hasil
 
 
-def buat_latihan(topik, jumlah=JUMLAH_SOAL, rng=None):
-    """Buat ``jumlah`` soal matematika berbeda untuk satu topik (atau 'campuran')."""
+def buat_latihan(topik, jumlah=JUMLAH_SOAL, rng=None, subtopik=None):
+    """Buat ``jumlah`` soal matematika berbeda untuk satu topik (atau 'campuran').
+
+    Untuk topik pengukuran, ``subtopik`` berisi kode subtopik yang dipilih (bawaan: semuanya);
+    soal dibagi rata di antara subtopik itu.
+    """
     if topik not in KODE_TOPIK:
         raise ValueError(f"topik tidak dikenal: {topik}")
-    return rakit(PEMBANGKIT, topik, "campuran", jumlah, rng or random.Random())
+    r = rng or random.Random()
+    if topik == "pengukuran":
+        pilihan = list(subtopik or PEMBANGKIT_UKUR)
+        if not set(pilihan) <= set(PEMBANGKIT_UKUR):
+            raise ValueError(f"subtopik tidak dikenal: {pilihan}")
+        return rakit({k: PEMBANGKIT_UKUR[k] for k in pilihan}, "_", "_", jumlah, r)
+    if subtopik:
+        raise ValueError(f"topik {topik} tidak memiliki subtopik")
+    return rakit(PEMBANGKIT, topik, "campuran", jumlah, r)

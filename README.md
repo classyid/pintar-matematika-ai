@@ -11,7 +11,8 @@ Repositori ini berisi dua program belajar matematika:
   serta **Bahasa Sunda** (kelas 1)
 - 20 soal pilihan ganda yang selalu baru setiap kali latihan
 - Matematika — 11 pilihan topik: penjumlahan & pengurangan, perkalian, pembagian, pecahan, KPK & FPB,
-  nilai tempat & pembulatan, keliling & luas, bangun datar, pengukuran, soal cerita, dan campuran
+  nilai tempat & pembulatan, keliling & luas, bangun datar, pengukuran (subtopik panjang, berat, volume, waktu, dan
+  kuantitas bisa dipilih satu atau beberapa), soal cerita, dan campuran
 - Bahasa Inggris — mengikuti buku Kemendikbudristek *My Next Words Grade 4*: satu topik per unit
   (Unit 1–7 semester 1, Unit 8–12 semester 2), ditambah Semester 1 Review, Semester 2 Review, dan
   paket Latihan Tes Sumatif 3 sesuai kisi-kisi sekolah (soal berbahasa Inggris, pembahasan

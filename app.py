@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS latihan (
     jawaban  TEXT,
     benar    INTEGER,
     nilai    INTEGER,
-    durasi   INTEGER
+    durasi   INTEGER,
+    subtopik TEXT
 );
 """
 
@@ -58,6 +59,11 @@ def buka_db(path):
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.executescript(SKEMA)
+    # Database lama (sebelum ada subtopik) diberi kolom baru tanpa mengubah data yang ada.
+    kolom = {b[1] for b in db.execute("PRAGMA table_info(latihan)")}
+    if "subtopik" not in kolom:
+        with db:
+            db.execute("ALTER TABLE latihan ADD COLUMN subtopik TEXT")
     return db
 
 
@@ -67,17 +73,26 @@ def sekarang():
 
 # ------------------------------------------------------------- logika aplikasi
 
-def mulai_latihan(db, nama, topik):
+def _subtopik(b):
+    return json.loads(b["subtopik"]) if b["subtopik"] else None
+
+
+def mulai_latihan(db, nama, topik, subtopik=None):
     nama = " ".join(str(nama or "").split())[:40]
     if not nama:
         raise Galat(400, "Nama harus diisi.")
     if topik not in bank.KODE_TOPIK:
         raise Galat(400, "Topik tidak dikenal.")
-    daftar = bank.buat_latihan(topik)
+    try:
+        subtopik = bank.periksa_subtopik(topik, subtopik)
+    except ValueError as e:
+        raise Galat(400, str(e))
+    daftar = bank.buat_latihan(topik, subtopik=subtopik)
     with db:
         cur = db.execute(
-            "INSERT INTO latihan (nama, topik, dibuat, soal) VALUES (?, ?, ?, ?)",
-            (nama, topik, sekarang(), json.dumps(daftar, ensure_ascii=False)))
+            "INSERT INTO latihan (nama, topik, dibuat, soal, subtopik) VALUES (?, ?, ?, ?, ?)",
+            (nama, topik, sekarang(), json.dumps(daftar, ensure_ascii=False),
+             json.dumps(subtopik) if subtopik else None))
     return ambil_latihan(db, cur.lastrowid)
 
 
@@ -92,8 +107,8 @@ def ambil_latihan(db, id_latihan):
     """Latihan berjalan: soal tanpa kunci. Latihan selesai: lengkap dengan kunci."""
     b = _baris(db, id_latihan)
     daftar = json.loads(b["soal"])
-    data = {"id": b["id"], "nama": b["nama"], "topik": b["topik"],
-            "nama_topik": bank.nama_topik(b["topik"]),
+    data = {"id": b["id"], "nama": b["nama"], "topik": b["topik"], "subtopik": _subtopik(b),
+            "nama_topik": bank.nama_topik(b["topik"], _subtopik(b)),
             "mapel": bank.nama_mapel(b["topik"]), "dibuat": b["dibuat"],
             "selesai": b["selesai"]}
     if b["selesai"] is None:
@@ -141,10 +156,10 @@ def kumpulkan(db, id_latihan, jawaban):
 
 def riwayat(db):
     baris = db.execute(
-        "SELECT id, nama, topik, selesai, benar, nilai, durasi FROM latihan "
+        "SELECT id, nama, topik, subtopik, selesai, benar, nilai, durasi FROM latihan "
         "WHERE selesai IS NOT NULL ORDER BY selesai DESC, id DESC").fetchall()
-    daftar = [dict(b, nama_topik=bank.nama_topik(b["topik"]), mapel=bank.nama_mapel(b["topik"]),
-                   jumlah=bank.JUMLAH_SOAL)
+    daftar = [dict(b, subtopik=_subtopik(b), nama_topik=bank.nama_topik(b["topik"], _subtopik(b)),
+                   mapel=bank.nama_mapel(b["topik"]), jumlah=bank.JUMLAH_SOAL)
               for b in baris]
     nilai = [d["nilai"] for d in daftar]
     ringkasan = {"jumlah": len(nilai),
@@ -212,7 +227,7 @@ class Penangan(BaseHTTPRequestHandler):
             return riwayat(db)
         if (metode, jalur) == ("POST", "/api/latihan"):
             data = self._badan()
-            return mulai_latihan(db, data.get("nama"), data.get("topik"))
+            return mulai_latihan(db, data.get("nama"), data.get("topik"), data.get("subtopik"))
         cocok = re.fullmatch(r"/api/latihan/(\d{1,12})(/jawab|/batal)?", jalur)
         if cocok:
             id_latihan = int(cocok.group(1))
