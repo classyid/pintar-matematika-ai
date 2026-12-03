@@ -6,6 +6,10 @@
 #
 # Untuk deploy otomatis dari GitHub Actions, sertakan kunci publik deploy:
 #   KUNCI_DEPLOY="ssh-ed25519 AAAA... bintangkelas-deploy" bash pasang.sh --nginx
+# (KUNCI_DEPLOY=... harus di baris yang sama dengan perintah bash.)
+#
+# Menampilkan ulang isi secret GitHub (DEPLOY_KNOWN_HOSTS dll.) tanpa memasang apa pun:
+#   bash pasang.sh --info
 #
 # Pengaturan lain lewat variabel lingkungan (nilai bawaan tertulis di bawah), misalnya PORT=8766.
 # Menjalankan ulang skrip ini aman: kode diperbarui dan data latihan tidak tersentuh.
@@ -25,10 +29,12 @@ NGINX_DIRS="${NGINX_DIRS:-/etc/nginx/sites-available /etc/nginx/sites-enabled /e
 CADANGAN_DIR="${CADANGAN_DIR:-/root/bintangkelas-cadangan}"
 
 PASANG_PROXY=0
+INFO_SAJA=0
 for arg in "$@"; do
   case "$arg" in
     --nginx) PASANG_PROXY=1 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --info) INFO_SAJA=1 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Pilihan tidak dikenal: $arg (lihat: bash $0 --help)" >&2; exit 2 ;;
   esac
 done
@@ -55,6 +61,78 @@ DASAR="$RUMAH/bintangkelas"
 APP="$DASAR/app"
 DATA="$DASAR/data"
 sebagai() { runuser -u "$PENGGUNA" -- "$@"; }
+
+# Isi secret GitHub Actions. Selalu ditampilkan di akhir, atau sendirian dengan --info.
+ringkasan_github() {
+  local ak="$RUMAH/.ssh/authorized_keys" pub port_ssh awalan ada=0
+  port_ssh="$(sshd -T 2>/dev/null | awk '$1 == "port" { print $2; exit }' || true)"
+  port_ssh="${port_ssh:-22}"
+  awalan="$HOST_SSH"
+  [ "$port_ssh" = 22 ] || awalan="[$HOST_SSH]:$port_ssh"
+
+  echo "Isi secret di GitHub: Settings > Secrets and variables > Actions > New repository secret"
+  echo
+  echo "  DEPLOY_HOST         $HOST_SSH"
+  echo "  DEPLOY_USER         $PENGGUNA"
+  [ "$port_ssh" = 22 ] || echo "  DEPLOY_PORT         $port_ssh"
+  echo "  DEPLOY_SSH_KEY      isi berkas kunci RAHASIA 'bintangkelas-deploy' di komputer Anda (bukan yang .pub)"
+  echo "  DEPLOY_KNOWN_HOSTS  salin SEMUA baris di antara dua garis berikut:"
+  echo "------------------------------------------------------------------------"
+  for pub in /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_rsa_key.pub; do
+    if [ -r "$pub" ]; then
+      echo "$awalan $(cut -d' ' -f1,2 "$pub")"
+      ada=1
+    fi
+  done
+  if [ "$ada" -eq 0 ]; then
+    echo "(kunci host SSH tidak ditemukan di /etc/ssh; dari komputer Anda jalankan: ssh-keyscan -p $port_ssh $HOST_SSH)"
+  fi
+  echo "------------------------------------------------------------------------"
+  echo
+  if [ -r "$ak" ] && grep -q "bintangkelas-deploy" "$ak"; then
+    echo "Kunci deploy : sudah terdaftar untuk $PENGGUNA."
+  else
+    echo "Kunci deploy : BELUM terdaftar untuk $PENGGUNA. Jalankan dalam SATU baris (isi dengan isi berkas .pub):"
+    echo "  KUNCI_DEPLOY=\"ssh-ed25519 AAAA... bintangkelas-deploy\" bash $0 --nginx"
+  fi
+  case "$SHELL_PENGGUNA" in
+    */nologin|*/false|"")
+      echo "PERHATIAN    : shell $PENGGUNA adalah '$SHELL_PENGGUNA', jadi SSH dari GitHub Actions akan ditolak."
+      echo "               Aktifkan login SSH untuk $PENGGUNA di Virtualmin, atau: chsh -s /bin/bash $PENGGUNA" ;;
+  esac
+}
+
+# Kunci deploy hanya boleh menjalankan perbarui.sh: tanpa shell, tanpa terowongan port.
+daftarkan_kunci() {
+  local ak="$RUMAH/.ssh/authorized_keys" baris
+  install -d -o "$PENGGUNA" -g "$GRUP" -m 700 "$RUMAH/.ssh"
+  [ -e "$ak" ] || install -o "$PENGGUNA" -g "$GRUP" -m 600 /dev/null "$ak"
+  baris="restrict,command=\"$DASAR/perbarui.sh\" $KUNCI_JENIS $KUNCI_ISI bintangkelas-deploy"
+  grep -vF "$KUNCI_ISI" "$ak" > "$ak.baru" || true
+  echo "$baris" >> "$ak.baru"
+  cat "$ak.baru" > "$ak"
+  rm -f "$ak.baru"
+  echo "Kunci deploy terdaftar di $ak (hanya bisa menjalankan $DASAR/perbarui.sh)."
+}
+
+if [ "$INFO_SAJA" -eq 1 ]; then
+  ringkasan_github
+  exit 0
+fi
+
+# Periksa KUNCI_DEPLOY sejak awal, sebelum mengubah apa pun.
+KUNCI_JENIS="" KUNCI_ISI=""
+if [ -n "$KUNCI_DEPLOY" ]; then
+  read -r KUNCI_JENIS KUNCI_ISI _ <<<"$KUNCI_DEPLOY"
+  case "$KUNCI_JENIS" in
+    ssh-ed25519|ssh-rsa|ecdsa-sha2-*) ;;
+    *) gagal "KUNCI_DEPLOY harus berupa kunci PUBLIK (isi berkas .pub), diawali ssh-ed25519 atau ssh-rsa." ;;
+  esac
+  if command -v ssh-keygen >/dev/null; then
+    ssh-keygen -l -f /dev/stdin <<<"$KUNCI_JENIS $KUNCI_ISI" >/dev/null 2>&1 \
+      || gagal "KUNCI_DEPLOY bukan kunci publik SSH yang sah."
+  fi
+fi
 
 # Port harus kosong, kecuali yang memakainya adalah layanan ini sendiri (saat memperbarui).
 if command -v ss >/dev/null && ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q .; then
@@ -228,31 +306,15 @@ pasang_nginx() {
   echo "nginx dimuat ulang. $DOMAIN sekarang diteruskan ke aplikasi."
 }
 
-if [ "$PASANG_PROXY" -eq 1 ]; then
-  info "Meneruskan $DOMAIN ke aplikasi lewat nginx"
-  pasang_nginx || gagal "proxy nginx belum terpasang (aplikasinya sendiri sudah berjalan di port $PORT)."
-fi
-
 if [ -n "$KUNCI_DEPLOY" ]; then
   info "Mendaftarkan kunci deploy GitHub Actions untuk $PENGGUNA"
-  read -r jenis isi _ <<<"$KUNCI_DEPLOY"
-  case "$jenis" in
-    ssh-ed25519|ssh-rsa|ecdsa-sha2-*) ;;
-    *) gagal "KUNCI_DEPLOY harus berupa kunci PUBLIK (isi berkas .pub), diawali ssh-ed25519 atau ssh-rsa." ;;
-  esac
-  if command -v ssh-keygen >/dev/null; then
-    ssh-keygen -l -f /dev/stdin <<<"$jenis $isi" >/dev/null 2>&1 || gagal "KUNCI_DEPLOY bukan kunci publik SSH yang sah."
-  fi
-  install -d -o "$PENGGUNA" -g "$GRUP" -m 700 "$RUMAH/.ssh"
-  ak="$RUMAH/.ssh/authorized_keys"
-  [ -e "$ak" ] || install -o "$PENGGUNA" -g "$GRUP" -m 600 /dev/null "$ak"
-  # Kunci ini hanya boleh menjalankan perbarui.sh: tanpa shell, tanpa terowongan port.
-  baris="restrict,command=\"$DASAR/perbarui.sh\" $jenis $isi bintangkelas-deploy"
-  grep -vF "$isi" "$ak" > "$ak.baru" || true
-  echo "$baris" >> "$ak.baru"
-  cat "$ak.baru" > "$ak"
-  rm -f "$ak.baru"
-  echo "Kunci deploy terdaftar di $ak (hanya bisa menjalankan $DASAR/perbarui.sh)."
+  daftarkan_kunci
+fi
+
+PROXY_GAGAL=0
+if [ "$PASANG_PROXY" -eq 1 ]; then
+  info "Meneruskan $DOMAIN ke aplikasi lewat nginx"
+  pasang_nginx || PROXY_GAGAL=1
 fi
 
 info "Selesai"
@@ -267,24 +329,11 @@ if [ "$PASANG_PROXY" -ne 1 ]; then
   echo "Langkah berikutnya: teruskan $DOMAIN ke http://127.0.0.1:$PORT/"
   echo "  jalankan ulang dengan --nginx, atau atur manual (lihat deploy/README.md)."
 fi
-if [ -n "$KUNCI_DEPLOY" ]; then
-  case "$SHELL_PENGGUNA" in
-    */nologin|*/false|"")
-      echo
-      echo "PERHATIAN: shell pengguna $PENGGUNA adalah '$SHELL_PENGGUNA', jadi SSH dari GitHub Actions akan ditolak."
-      echo "  Aktifkan login SSH untuk $PENGGUNA di Virtualmin, atau: chsh -s /bin/bash $PENGGUNA" ;;
-  esac
-  echo
-  echo "Isi secret DEPLOY_KNOWN_HOSTS di GitHub dengan baris berikut (semuanya):"
-  ada_kunci_host=0
-  for pub in /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_rsa_key.pub; do
-    if [ -r "$pub" ]; then
-      echo "$HOST_SSH $(cut -d' ' -f1,2 "$pub")"
-      ada_kunci_host=1
-    fi
-  done
-  if [ "$ada_kunci_host" -eq 0 ]; then
-    echo "  (kunci host SSH tidak ditemukan di /etc/ssh; jalankan dari komputer Anda: ssh-keyscan $HOST_SSH)"
-  fi
+
+info "Secret untuk GitHub Actions"
+ringkasan_github
+
+if [ "$PROXY_GAGAL" -eq 1 ]; then
+  gagal "proxy nginx belum terpasang (lihat pesan di bagian nginx di atas). Aplikasinya sendiri sudah berjalan di port $PORT."
 fi
 exit 0

@@ -42,7 +42,9 @@ Hasilnya dua berkas:
 ### 3. Pasang aplikasi di server
 
 Masuk ke server sebagai root (lewat SSH, atau Webmin › Others › Text Login), lalu jalankan.
-Ganti isi `KUNCI_DEPLOY` dengan isi berkas `bintangkelas-deploy.pub`:
+Ganti isi `KUNCI_DEPLOY` dengan isi berkas `bintangkelas-deploy.pub`. `KUNCI_DEPLOY="..."` harus
+berada **di baris yang sama** dengan perintah `bash`. Kalau diketik di baris terpisah, skrip tidak
+menerimanya.
 
 ```bash
 curl -fsSL -o /root/pasang-bintangkelas.sh \
@@ -57,9 +59,14 @@ Skrip ini:
    `/root/bintangkelas-cadangan`, diperiksa dengan `nginx -t`, dan otomatis dikembalikan bila gagal;
 4. mendaftarkan kunci deploy. Kunci ini **hanya** bisa menjalankan `perbarui.sh`: tidak bisa membuka
    shell, menjalankan perintah lain, atau membuat terowongan port;
-5. menampilkan baris untuk secret `DEPLOY_KNOWN_HOSTS`. Salin semuanya.
+5. di akhir, selalu menampilkan isi semua secret GitHub, termasuk baris-baris `DEPLOY_KNOWN_HOSTS`
+   (salin semuanya), serta apakah kunci deploy sudah terdaftar.
 
-Skrip ini aman dijalankan ulang kapan saja.
+Skrip ini aman dijalankan ulang kapan saja. Untuk menampilkan ulang isi secret tanpa memasang apa pun:
+
+```bash
+bash /root/pasang-bintangkelas.sh --info
+```
 
 ### 4. Sertifikat SSL
 
@@ -76,7 +83,7 @@ Di repositori GitHub: **Settings › Secrets and variables › Actions › New r
 | `DEPLOY_HOST` | `35.219.126.19` |
 | `DEPLOY_USER` | `cronosid` |
 | `DEPLOY_SSH_KEY` | seluruh isi berkas `bintangkelas-deploy` (termasuk baris `-----BEGIN` dan `-----END`) |
-| `DEPLOY_KNOWN_HOSTS` | baris-baris yang ditampilkan skrip pada langkah 3 |
+| `DEPLOY_KNOWN_HOSTS` | baris-baris yang ditampilkan skrip pada langkah 3 (atau `--info`) |
 | `DEPLOY_PORT` | *(opsional)* port SSH, bila bukan 22 |
 
 Opsional, di tab **Variables**: `DEPLOY_URL` untuk alamat yang dicek setelah deploy (bawaan
@@ -105,7 +112,9 @@ Selama secret belum diisi, deploy dilewati dengan peringatan, sedangkan uji otom
 | Gejala | Penyebab dan solusi |
 |---|---|
 | Actions: `Permission denied (publickey)` | Kunci publik belum terpasang (jalankan ulang langkah 3), shell `cronosid` tidak mengizinkan login, atau `sshd_config` membatasi pengguna (`AllowUsers`/`AllowGroups`). |
-| Actions: `Host key verification failed` | Isi `DEPLOY_KNOWN_HOSTS` tidak cocok dengan `DEPLOY_HOST`. Salin ulang baris dari langkah 3. |
+| Actions: `Host key verification failed` | Isi `DEPLOY_KNOWN_HOSTS` tidak cocok dengan `DEPLOY_HOST`. Tampilkan ulang dengan `bash /root/pasang-bintangkelas.sh --info`. |
+| Langkah 3 tidak menampilkan `DEPLOY_KNOWN_HOSTS` | Unduh ulang skrip (versi lama hanya menampilkannya bila `KUNCI_DEPLOY` terbaca dan skrip selesai), lalu jalankan `--info`. |
+| Ringkasan menulis *Kunci deploy: BELUM terdaftar* | `KUNCI_DEPLOY` tidak terbaca. Biasanya karena ditulis di baris terpisah. Jalankan ulang dalam satu baris. |
 | Actions: `Connection timed out` | Port 22 diblokir firewall (misalnya firewall Google Cloud). |
 | Actions: `Permintaan ditolak: commit ... tidak ada di cabang main` | Workflow dijalankan dari cabang selain `main`. Jalankan dari `main`. |
 | Situs: *502 Bad Gateway* | Aplikasi mati. Periksa `systemctl status bintangkelas` dan `journalctl -u bintangkelas -n 50`. |
