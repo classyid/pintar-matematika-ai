@@ -40,6 +40,12 @@ Lalu buka <http://localhost:8000> di browser.
 | `--host 0.0.0.0` | agar bisa dibuka dari HP/komputer lain di jaringan yang sama |
 | `--db lokasi/berkas.db` | lokasi penyimpanan hasil latihan (bawaan: `data/latihan.db`) |
 
+### Deploy
+
+Versi daring berjalan di <https://bintangkelas.cronosstudio.id> dan diperbarui otomatis oleh
+GitHub Actions setiap kali ada perubahan di cabang `main`. Cara menyiapkan server, secret, dan
+penanganan masalahnya ada di [deploy/README.md](deploy/README.md).
+
 ### Uji otomatis
 
 ```bash
