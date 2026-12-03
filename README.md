@@ -1,8 +1,8 @@
-# 🧮 Pintar Matematika
+# ⭐ Bintang Kelas
 
 Repositori ini berisi dua program belajar matematika:
 
-1. **Pintar Matematika** — aplikasi web latihan soal SD: Matematika, Bahasa Inggris, IPAS, dan Bahasa Sunda (di bawah ini).
+1. **Bintang Kelas** — aplikasi web latihan soal SD: Matematika, Bahasa Inggris, IPAS, dan Bahasa Sunda (di bawah ini).
 2. **Math Guru AI** — asisten tanya-jawab matematika di terminal ([lihat di bawah](#-math-guru-ai)).
 
 ## Aplikasi Latihan Soal SD

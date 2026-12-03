@@ -324,7 +324,16 @@ class UjiApi(unittest.TestCase):
 
     def test_halaman_utama(self):
         with urllib.request.urlopen(self.alamat + "/") as res:
-            self.assertIn(b"Pintar Matematika", res.read())
+            halaman = res.read()
+        self.assertIn(b"<title>Bintang Kelas", halaman)
+        self.assertIn(b'href="/favicon.svg"', halaman)
+        self.assertNotIn(b"Pintar Matematika", halaman)
+        for jalur, jenis, awal in (("/favicon.svg", "image/svg+xml", b"<svg"),
+                                   ("/favicon.ico", "image/x-icon", b"\x00\x00\x01\x00"),
+                                   ("/apple-touch-icon.png", "image/png", b"\x89PNG")):
+            with urllib.request.urlopen(self.alamat + jalur) as res:
+                self.assertEqual(res.headers["Content-Type"], jenis)
+                self.assertTrue(res.read().startswith(awal), jalur)
 
     def test_alur_lengkap(self):
         status, topik = self.minta("/api/topik")

@@ -1,4 +1,4 @@
-# Desain Aplikasi — Pintar Matematika (Latihan Soal SD Kelas 4)
+# Desain Aplikasi — Bintang Kelas (Latihan Soal SD)
 
 ## 1. Tujuan
 
@@ -184,7 +184,7 @@ Soal yang tidak dijawab dihitung salah. Lama pengerjaan dihitung server
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│ 🧮 Pintar Matematika            [Beranda] [Riwayat]  │
+│ ⭐ Bintang Kelas                [Beranda] [Riwayat]  │
 ├──────────────────────────────────────────────────────┤
 │  Halo! Siap latihan matematika kelas 4?              │
 │                                                      │
@@ -283,6 +283,7 @@ soal_sunda.py       pembangkit soal Bahasa Sunda (kelas 1)
 bank.py             daftar mata pelajaran; penghubung app.py ke pembangkit soal
 static/index.html   kerangka halaman
 static/style.css    tampilan
+static/favicon.*    ikon bintang (SVG, ICO) dan apple-touch-icon.png untuk layar utama ponsel
 static/app.js       logika layar
 tests/              uji otomatis (unittest)
 data/latihan.db     dibuat otomatis saat pertama dijalankan

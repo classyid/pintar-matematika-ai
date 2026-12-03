@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Bintang Kelas</title>
+  <defs>
+    <linearGradient id="langit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3048b8"/>
+      <stop offset="1" stop-color="#121a4a"/>
+    </linearGradient>
+    <radialGradient id="cahaya" cx="50%" cy="52%" r="50%">
+      <stop offset="0" stop-color="#fff3a6" stop-opacity="0.9"/>
+      <stop offset="0.35" stop-color="#ffcf3d" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffb703" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="emas" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="0.45" stop-color="#ffd447"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="pendar" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.8" result="kabur"/>
+      <feMerge><feMergeNode in="kabur"/><feMergeNode in="kabur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#langit)"/>
+  <circle cx="32" cy="34" r="30" fill="url(#cahaya)"/>
+  <polygon points="32.00,14.50 37.05,27.54 51.02,28.32 40.18,37.16 43.76,50.68 32.00,43.10 20.24,50.68 23.82,37.16 12.98,28.32 26.95,27.54" fill="url(#emas)" stroke="#fff6cc" stroke-width="1.4" stroke-linejoin="round" filter="url(#pendar)"/>
+  <path d="M12.5 8.8 Q13.676 11.824 16.7 13 Q13.676 14.176 12.5 17.2 Q11.324 14.176 8.3 13 Q11.324 11.824 12.5 8.8 Z" fill="#fff7d1"/>
+  <path d="M52 9 Q52.84 11.16 55 12 Q52.84 12.84 52 15 Q51.16 12.84 49 12 Q51.16 11.16 52 9 Z" fill="#fff7d1" opacity="0.9"/>
+  <path d="M53 47.6 Q53.672 49.328 55.4 50 Q53.672 50.672 53 52.4 Q52.328 50.672 50.6 50 Q52.328 49.328 53 47.6 Z" fill="#fff7d1" opacity="0.8"/>
+</svg>
