@@ -106,6 +106,53 @@ class UjiSoal(unittest.TestCase):
         daftar = soal.buat_latihan("campuran", rng=random.Random(3))
         self.assertEqual(len(daftar), 20)
 
+    def test_asesmen_pembangkit_dan_kunci(self):
+        r = random.Random(13)
+        for daftar in soal.PEMBANGKIT_ASESMEN.values():
+            for buat in daftar:
+                for _ in range(200):
+                    s = buat(r)
+                    self.assertEqual(len(set(s["pilihan"])), 4, (buat.__name__, s))
+                    self.assertIn(s["benar"], range(4), (buat.__name__, s))
+                    self.assertTrue(s["pembahasan"], (buat.__name__, s))
+        # Verifikasi kebenaran tanda perbandingan pecahan.
+        for _ in range(200):
+            s = soal.pc_tanda(r)
+            bagian = s["teks"].split("pada ")[1].split(" adalah")[0]
+            kiri, kanan = bagian.split(" … ")
+            a, b = map(int, kiri.split("/"))
+            c, d = map(int, kanan.split("/"))
+            harap = "<" if a * d < c * b else ">" if a * d > c * b else "="
+            self.assertEqual(s["pilihan"][s["benar"]], harap, s["teks"])
+        # Verifikasi kebenaran urutan pecahan.
+        for _ in range(200):
+            s = soal.pc_urut(r)
+            nilai = [int(p.split("/")[0]) / int(p.split("/")[1])
+                     for p in s["pilihan"][s["benar"]].split(", ")]
+            if "terkecil hingga terbesar" in s["teks"]:
+                self.assertEqual(nilai, sorted(nilai), s)
+            else:
+                self.assertEqual(nilai, sorted(nilai, reverse=True), s)
+        # Verifikasi pecahan senilai yang dipilih benar-benar senilai.
+        for _ in range(200):
+            s = soal.pc_senilai_pilih(r)
+            asal = s["teks"].split("dengan ")[1].split(" adalah")[0]
+            a, b = map(int, asal.split("/"))
+            c, d = map(int, s["pilihan"][s["benar"]].split("/"))
+            self.assertEqual(a * d, b * c, s)
+            for i, p in enumerate(s["pilihan"]):
+                if i != s["benar"]:
+                    x, y = map(int, p.split("/"))
+                    self.assertNotEqual(a * y, b * x, s)
+        # Verifikasi konversi desimal/persen dan penguraian cm -> m cm.
+        for _ in range(200):
+            s = soal.uk_urai_panjang(r)
+            total = int([t for t in s["teks"].split() if t.isdigit()][0])
+            jawab = s["pilihan"][s["benar"]]
+            self.assertEqual(jawab, f"{total // 100} m {total % 100} cm", s)
+        with self.assertRaises(ValueError):
+            soal.buat_latihan("asesmen", subtopik=["panjang"])
+
 
 class UjiSoalInggris(unittest.TestCase):
     def test_topik_mengikuti_unit_buku(self):
@@ -369,7 +416,7 @@ class UjiApi(unittest.TestCase):
         status, topik = self.minta("/api/topik")
         self.assertEqual(status, 200)
         self.assertEqual([m["kode"] for m in topik["mapel"]], ["matematika", "inggris", "ipas", "sunda"])
-        self.assertEqual([len(m["topik"]) for m in topik["mapel"]], [11, 15, 11, 10])
+        self.assertEqual([len(m["topik"]) for m in topik["mapel"]], [12, 15, 11, 10])
 
         status, latihan = self.minta("/api/latihan", {"nama": "Budi", "topik": "pecahan"})
         self.assertEqual(status, 200)
