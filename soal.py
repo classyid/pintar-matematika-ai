@@ -43,6 +43,8 @@ TOPIK = [
      "ket": "Soal cerita sehari-hari"},
     {"kode": "campuran", "nama": "Campuran Semua Topik", "ikon": "🌈",
      "ket": "Gabungan semua topik"},
+    {"kode": "asesmen", "nama": "Latihan Asesmen", "ikon": "📝",
+     "ket": "Sesuai kisi-kisi: pecahan, bangun datar, pengukuran panjang & berat"},
 ]
 
 
@@ -316,8 +318,20 @@ def pc_campuran(r):
 
 
 _DESIMAL = {"1/2": "0,5", "1/4": "0,25", "3/4": "0,75", "1/5": "0,2", "2/5": "0,4",
-            "3/5": "0,6", "4/5": "0,8", "1/10": "0,1", "3/10": "0,3", "7/10": "0,7",
-            "9/10": "0,9"}
+            "3/5": "0,6", "4/5": "0,8", "1/10": "0,1", "2/10": "0,2", "3/10": "0,3",
+            "4/10": "0,4", "6/10": "0,6", "7/10": "0,7", "8/10": "0,8", "9/10": "0,9"}
+
+# (desimal, pecahan paling sederhana, pembilang per-10/100, penyebut 10/100)
+_DESIMAL_SEDERHANA = [
+    ("0,5", "1/2", 5, 10), ("0,25", "1/4", 25, 100), ("0,75", "3/4", 75, 100),
+    ("0,2", "1/5", 2, 10), ("0,4", "2/5", 4, 10), ("0,6", "3/5", 6, 10), ("0,8", "4/5", 8, 10),
+    ("0,1", "1/10", 1, 10), ("0,3", "3/10", 3, 10), ("0,7", "7/10", 7, 10), ("0,9", "9/10", 9, 10),
+    ("0,05", "1/20", 5, 100), ("0,15", "3/20", 15, 100), ("0,35", "7/20", 35, 100),
+    ("0,45", "9/20", 45, 100), ("0,55", "11/20", 55, 100), ("0,65", "13/20", 65, 100),
+    ("0,85", "17/20", 85, 100), ("0,95", "19/20", 95, 100),
+    ("0,12", "3/25", 12, 100), ("0,24", "6/25", 24, 100), ("0,36", "9/25", 36, 100),
+    ("0,48", "12/25", 48, 100), ("0,64", "16/25", 64, 100),
+]
 
 
 def pc_desimal(r):
@@ -329,6 +343,132 @@ def pc_desimal(r):
         lain = r.sample(lain, 3) + [palsu]
     return teks_pilihan(r, f"Bentuk desimal dari {p} adalah …", d, lain,
                         f"{p} = {a} : {b} = {d}")
+
+
+def pc_desimal_ke_pecahan(r):
+    des, pec, num, den = r.choice(_DESIMAL_SEDERHANA)
+    lain = [p for _, p, _, _ in _DESIMAL_SEDERHANA if p != pec]
+    faktor = gcd(num, den)
+    bahas = (f"{des} = {num}/{den}. Disederhanakan (dibagi {faktor}) menjadi {pec}"
+             if faktor > 1 else f"{des} memiliki satu angka di belakang koma, jadi pecahannya {pec}")
+    return teks_pilihan(r, f"Bentuk pecahan biasa yang paling sederhana dari {des} adalah …",
+                        pec, lain, bahas)
+
+
+def pc_persen(r):
+    des, pec, num, den = r.choice(_DESIMAL_SEDERHANA)
+    persen = num * (100 // den)
+    a, b = map(int, pec.split("/"))
+    k = 100 // b
+    faktor = gcd(persen, 100)
+    mode = r.randrange(4)
+    if mode == 0:
+        dekat = [persen + s for s in (-20, -15, -10, -5, 5, 10, 15, 20)
+                 if 0 < persen + s < 100]
+        if 100 - persen != persen:
+            dekat.append(100 - persen)
+        lain = [f"{x}%" for x in dict.fromkeys(dekat)]
+        return teks_pilihan(
+            r, f"Pecahan {pec} jika diubah ke dalam bentuk persen menjadi …", f"{persen}%", lain,
+            f"{pec} = ({a} × {k})/({b} × {k}) = {persen}/100 = {persen}%")
+    if mode == 1:
+        lain = [p for _, p, _, _ in _DESIMAL_SEDERHANA if p != pec]
+        bahas = (f"{persen}% = {persen}/100. Disederhanakan (dibagi {faktor}) menjadi {pec}"
+                 if faktor > 1 else f"{persen}% = {persen}/100 = {pec}")
+        return teks_pilihan(
+            r, f"Bentuk pecahan biasa paling sederhana dari {persen}% adalah …", pec, lain, bahas)
+    if mode == 2:
+        lain = [d for d, _, _, _ in _DESIMAL_SEDERHANA if d != des]
+        return teks_pilihan(
+            r, f"Bentuk desimal dari {persen}% adalah …", des, lain,
+            f"{persen}% = {persen}/100 = {des}")
+    lain_baris = [(d, p) for d, p, _, _ in _DESIMAL_SEDERHANA if p != pec]
+    r.shuffle(lain_baris)
+    salah = [f"{pec} dan {lain_baris[0][0]}", f"{lain_baris[1][1]} dan {des}",
+             f"{lain_baris[2][1]} dan {lain_baris[2][0]}", f"{lain_baris[3][1]} dan {lain_baris[3][0]}"]
+    bahas = (f"{persen}% = {persen}/100. Disederhanakan (dibagi {faktor}) menjadi {pec}, "
+             f"dan bentuk desimalnya {des}")
+    return teks_pilihan(
+        r, f"Bentuk pecahan biasa paling sederhana dan bentuk desimal dari {persen}% berturut-turut adalah …",
+        f"{pec} dan {des}", salah, bahas)
+
+
+def pc_urut(r):
+    naik = r.random() < 0.5
+    arah = "terkecil hingga terbesar" if naik else "terbesar hingga terkecil"
+    if r.random() < 0.5:
+        a = r.choice([1, 1, 1, 2, 3])
+        calon_p = [p for p in range(a + 1, 15) if gcd(a, p) == 1]
+        peny = r.sample(calon_p, 4)
+        target = sorted(peny, reverse=naik)
+        tampil = list(peny)
+        while tampil == target:
+            r.shuffle(tampil)
+        tulis = lambda ps: ", ".join(f"{a}/{p}" for p in ps)
+        w, x, y, z = target
+        salah = [tulis(u) for u in ([z, y, x, w], [x, w, y, z], [w, y, x, z], [w, x, z, y], [z, x, y, w])]
+        return teks_pilihan(
+            r, f"Perhatikan pecahan berikut: {tulis(tampil)}. Urutan pecahan dari yang {arah} adalah …",
+            tulis(target), salah,
+            f"Untuk pecahan berpembilang sama ({a}), semakin besar penyebutnya maka nilainya semakin kecil. "
+            f"Urutan dari yang {arah}: {tulis(target)}")
+    b = r.randint(6, 15)
+    pemb = r.sample(range(1, b), 4)
+    target = sorted(pemb, reverse=not naik)
+    tampil = list(pemb)
+    while tampil == target:
+        r.shuffle(tampil)
+    tulis = lambda ps: ", ".join(f"{p}/{b}" for p in ps)
+    w, x, y, z = target
+    salah = [tulis(u) for u in ([z, y, x, w], [x, w, y, z], [w, y, x, z], [w, x, z, y], [z, x, y, w])]
+    return teks_pilihan(
+        r, f"Perhatikan pecahan berikut: {tulis(tampil)}. Urutan pecahan dari yang {arah} adalah …",
+        tulis(target), salah,
+        f"Penyebut sudah sama ({b}), cukup urutkan pembilangnya dari yang {arah}: {tulis(target)}")
+
+
+def pc_tanda(r):
+    jenis = r.randrange(3)
+    if jenis == 0:
+        b = r.randint(4, 15)
+        a, c = r.sample(range(1, b), 2)
+        p1, p2 = f"{a}/{b}", f"{c}/{b}"
+        tanda = "<" if a < c else ">"
+        bahas = f"Penyebut sudah sama ({b}), bandingkan pembilangnya: {a} {tanda} {c}, jadi {p1} {tanda} {p2}"
+    elif jenis == 1:
+        a = r.randint(1, 4)
+        b, d = r.sample(range(a + 1, 13), 2)
+        p1, p2 = f"{a}/{b}", f"{a}/{d}"
+        tanda = ">" if b < d else "<"
+        arah_p = "<" if b < d else ">"
+        bahas = (f"Pembilang sama ({a}). Semakin besar penyebut, nilainya semakin kecil. "
+                 f"Karena {b} {arah_p} {d}, maka {p1} {tanda} {p2}")
+    else:
+        a, b = _pecahan_sederhana(r, 8)
+        k = r.randint(2, 5)
+        pasangan = [(a, b), (a * k, b * k)]
+        r.shuffle(pasangan)
+        (a1, b1), (a2, b2) = pasangan
+        p1, p2, tanda = f"{a1}/{b1}", f"{a2}/{b2}", "="
+        bahas = f"{a}/{b} pembilang dan penyebut dikali {k} menjadi {a * k}/{b * k}, jadi {p1} = {p2}"
+    salah = {"<": [">", "=", "≥"], ">": ["<", "=", "≤"], "=": ["<", ">", "≠"]}[tanda]
+    return teks_pilihan(
+        r, f"Tanda perbandingan yang tepat untuk mengisi titik-titik pada {p1} … {p2} adalah …",
+        tanda, salah, bahas)
+
+
+def pc_senilai_pilih(r):
+    a, b = _pecahan_sederhana(r, 8)
+    k = r.randint(2, 5)
+    jawab = f"{a * k}/{b * k}"
+    calon = [
+        (a * k - 1, b * k), (a * k + 1, b * k), (a * k + 2, b * k), (a * k + 3, b * k),
+        (a * k, b * k + 1), (a + k, b + k), (a * (k - 1) if k > 2 else a * (k + 1), b * k),
+    ]
+    salah = [f"{x}/{y}" for x, y in calon if x > 0 and y > 0 and x * b != y * a]
+    return teks_pilihan(
+        r, f"Pecahan yang senilai dengan {a}/{b} adalah …", jawab, salah,
+        f"Pembilang dan penyebut {a}/{b} sama-sama dikali {k}: ({a} × {k})/({b} × {k}) = {jawab}")
 
 
 def pc_dari(r):
@@ -816,6 +956,76 @@ _BERATURAN = ["persegi", "segitiga sama sisi", "segi lima beraturan", "segi enam
 _TAK_BERATURAN = ["persegi panjang", "trapesium", "layang-layang", "jajargenjang",
                   "segitiga siku-siku", "segitiga sembarang"]
 
+_BEDA_SEGI = [
+    ("Pernyataan yang benar tentang perbedaan segi banyak beraturan dan tidak beraturan adalah …",
+     "segi banyak beraturan semua sisi dan sudutnya sama besar, sedangkan tidak beraturan tidak",
+     ["segi banyak beraturan selalu memiliki 4 sisi, sedangkan tidak beraturan 3 sisi",
+      "segi banyak beraturan memiliki sisi lengkung, sedangkan tidak beraturan garis lurus",
+      "segi banyak tidak beraturan selalu simetris, sedangkan beraturan tidak simetris"],
+     "Segi banyak beraturan memiliki semua sisi sama panjang, semua sudut sama besar, dan bentuknya simetris"),
+    ("Salah satu perbedaan segi banyak beraturan dengan segi banyak tidak beraturan adalah bentuk segi banyak beraturan selalu …",
+     "simetris", ["memiliki sudut siku-siku", "memiliki empat sisi", "dibatasi garis lengkung"],
+     "Segi banyak beraturan selalu berbentuk simetris, sedangkan segi banyak tidak beraturan tidak selalu simetris"),
+    ("Mengapa persegi panjang termasuk segi banyak tidak beraturan meskipun keempat sudutnya sama besar?",
+     "karena keempat sisinya tidak sama panjang",
+     ["karena memiliki sisi lengkung", "karena sudutnya bukan siku-siku", "karena merupakan kurva terbuka"],
+     "Segi banyak beraturan harus memiliki semua sisi sama panjang sekaligus semua sudut sama besar"),
+    ("Mengapa belah ketupat (yang sudutnya bukan siku-siku) termasuk segi banyak tidak beraturan meskipun keempat sisinya sama panjang?",
+     "karena keempat sudutnya tidak sama besar",
+     ["karena sisinya berupa garis lengkung", "karena hanya memiliki tiga sisi", "karena tidak memiliki sudut"],
+     "Pada belah ketupat, sepasang sudut lancip dan sepasang sudut tumpul sehingga tidak semua sudutnya sama besar"),
+]
+
+_CIRI_SEGITIGA = [
+    ("memiliki tiga sisi sama panjang dan tiga sudut sama besar", "sama sisi",
+     "Segitiga sama sisi memiliki 3 sisi sama panjang dan 3 sudut masing-masing 60°"),
+    ("memiliki dua sisi sama panjang dan dua sudut sama besar", "sama kaki",
+     "Ciri utama segitiga sama kaki adalah memiliki 2 sisi sama panjang dan 2 sudut alas sama besar"),
+    ("memiliki tiga sisi yang panjangnya berbeda-beda", "sembarang",
+     "Segitiga sembarang memiliki 3 sisi berbeda panjang dan 3 sudut berbeda besar"),
+    ("memiliki satu sudut yang besarnya tepat 90°", "siku-siku",
+     "Segitiga siku-siku memiliki satu sudut siku-siku (90°)"),
+    ("memiliki ketiga sudut kurang dari 90°", "lancip",
+     "Segitiga lancip memiliki ketiga sudut yang besarnya kurang dari 90°"),
+    ("memiliki satu sudut yang besarnya lebih dari 90°", "tumpul",
+     "Segitiga tumpul memiliki satu sudut tumpul (lebih dari 90°)"),
+    ("memiliki satu sudut siku-siku dan dua sisi tegak yang sama panjang", "siku-siku sama kaki",
+     "Segitiga siku-siku sama kaki memiliki sudut 90° dan dua sisi pengapitnya sama panjang"),
+]
+
+
+def bd_segi_banyak_pasangan(r):
+    pilih = r.randrange(3)
+    if pilih == 0:
+        b1, b2 = r.sample(_BERATURAN, 2)
+        t = r.sample(_TAK_BERATURAN, 6)
+        salah = [f"{t[0]} dan {t[1]}", f"{t[2]} dan {t[3]}", f"{t[4]} dan {t[5]}",
+                 f"{b1} dan {t[0]}"]
+        return teks_pilihan(
+            r, "Berikut ini yang merupakan contoh pasangan bangun segi banyak beraturan adalah …",
+            f"{b1} dan {b2}", salah,
+            f"Segi banyak beraturan memiliki semua sisi sama panjang dan semua sudut sama besar ({b1} & {b2})")
+    if pilih == 1:
+        t1, t2 = r.sample(_TAK_BERATURAN, 2)
+        b = r.sample(_BERATURAN, 4)
+        salah = [f"{b[0]} dan {b[1]}", f"{b[2]} dan {b[3]}", f"{b[0]} dan {t1}", f"{b[1]} dan {t2}"]
+        return teks_pilihan(
+            r, "Berikut ini yang merupakan contoh pasangan bangun segi banyak tidak beraturan adalah …",
+            f"{t1} dan {t2}", salah,
+            f"Pada {t1} dan {t2}, sisi atau sudutnya tidak semuanya sama besar")
+    teks, jawab, salah, bahas = r.choice(_BEDA_SEGI)
+    return teks_pilihan(r, teks, jawab, salah, bahas)
+
+
+def bd_ciri_segitiga(r):
+    ciri, jenis, bahas = r.choice(_CIRI_SEGITIGA)
+    if jenis == "siku-siku sama kaki":
+        salah = ["sama sisi", "sembarang", "tumpul", "lancip"]
+    else:
+        salah = [j for j in ("sama sisi", "sama kaki", "sembarang", "siku-siku", "lancip", "tumpul")
+                 if j != jenis]
+    return teks_pilihan(r, f"Segitiga yang {ciri} disebut segitiga …", jenis, salah, bahas)
+
 
 def bd_segi_banyak_teori(r):
     pilih = r.randrange(4)
@@ -998,6 +1208,16 @@ _TEORI_SUSUN = [
     ("Menguraikan satu bangun datar menjadi beberapa bangun yang lebih sederhana disebut …",
      "dekomposisi", ["komposisi", "simetri", "rotasi"],
      "Dekomposisi = menguraikan bangun; komposisi = menyusun/menggabungkan bangun"),
+    ("Sebuah bangun persegi dapat disusun (komposisi) dari dua bangun datar berbentuk …",
+     "segitiga siku-siku sama kaki", ["lingkaran", "segitiga tumpul", "trapesium sama kaki", "segitiga sama sisi"],
+     "Jika persegi dipotong menurut garis diagonalnya, terbentuk dua segitiga siku-siku sama kaki"),
+    ("Jika sebuah segi enam beraturan diuraikan (dekomposisi) melalui titik pusatnya menjadi 6 bagian yang sama besar, "
+     "bangun datar yang terbentuk adalah …",
+     "segitiga sama sisi", ["persegi", "segitiga siku-siku", "trapesium", "belah ketupat"],
+     "Segi enam beraturan yang dibagi dari titik pusat ke 6 titik sudutnya membentuk 6 segitiga sama sisi"),
+    ("Sebuah persegi panjang dapat disusun (komposisi) dari dua bangun datar berbentuk …",
+     "persegi yang sama besar", ["lingkaran", "segi lima beraturan", "segitiga sama sisi", "trapesium"],
+     "Dua persegi yang sama besar jika digabungkan sisinya membentuk persegi panjang"),
 ]
 
 
@@ -1257,6 +1477,200 @@ def uk_waktu(r):
 
 PEMBANGKIT_UKUR["waktu"] += [uk_waktu]
 
+# -- pengukuran tambahan (alat ukur, penguraian satuan, penjumlahan satuan besar, soal cerita panjang & berat)
+
+_ALAT_PANJANG = [
+    ("Alat ukur panjang yang paling tepat untuk mengukur panjang papan tulis di kelas adalah …",
+     "meteran pita / meteran gulung", ["jangka sorong", "mikrometer sekrup", "timbangan duduk"],
+     "Papan tulis berukuran cukup panjang sehingga cocok diukur dengan meteran pita atau meteran gulung."),
+    ("Alat ukur panjang yang paling tepat untuk mengukur panjang buku tulis atau pensil adalah …",
+     "penggaris", ["meteran gulung", "mikrometer sekrup", "timbangan pasar"],
+     "Buku tulis dan pensil berukuran pendek sehingga mudah diukur dengan penggaris."),
+    ("Alat ukur panjang yang biasa dipakai penjahit untuk mengukur lingkar pinggang atau panjang kain adalah …",
+     "meteran pita", ["penggaris kayu", "jangka sorong", "neraca"],
+     "Meteran pita bersifat lentur sehingga cocok untuk mengukur tubuh dan kain."),
+    ("Alat ukur panjang yang biasa digunakan tukang bangunan untuk mengukur panjang ruangan adalah …",
+     "meteran gulung (rol meter)", ["penggaris 15 cm", "mikrometer sekrup", "timbangan badan"],
+     "Tukang bangunan memakai meteran gulung karena dapat mengukur panjang hingga beberapa meter."),
+    ("Alat ukur panjang yang digunakan untuk mengukur ketebalan kawat atau kertas yang sangat tipis adalah …",
+     "mikrometer sekrup", ["meteran gulung", "penggaris", "timbangan bebek"],
+     "Mikrometer sekrup dapat mengukur benda sangat tipis dengan ketelitian tinggi."),
+    ("Alat ukur panjang yang digunakan untuk mengukur diameter cincin atau kelereng adalah …",
+     "jangka sorong", ["meteran pita", "timbangan duduk", "penggaris kayu"],
+     "Jangka sorong dapat mengukur diameter luar dan dalam benda kecil secara teliti."),
+]
+
+_ALAT_BERAT = [
+    ("Alat ukur berat yang biasa digunakan pedagang di pasar untuk menimbang buah atau sayuran "
+     "menggunakan anak timbangan adalah …",
+     "timbangan bebek (pasar)", ["neraca", "timbangan badan", "penggaris"],
+     "Timbangan bebek (timbangan pasar) menggunakan anak timbangan kuningan atau besi."),
+    ("Alat ukur berat yang biasa digunakan untuk menimbang perhiasan emas dengan ketelitian tinggi adalah …",
+     "neraca", ["timbangan badan", "timbangan duduk", "meteran"],
+     "Neraca (timbangan emas) sangat teliti untuk menimbang benda yang ringan."),
+    ("Alat ukur berat yang digunakan untuk mengukur berat tubuh seseorang adalah …",
+     "timbangan badan", ["timbangan bebek", "neraca", "penggaris"],
+     "Timbangan badan khusus dirancang untuk menimbang berat badan manusia."),
+    ("Alat ukur berat yang biasa digunakan di dapur untuk menimbang tepung atau gula saat membuat kue adalah …",
+     "timbangan kue (dapur)", ["timbangan badan", "timbangan duduk", "jangka sorong"],
+     "Timbangan kue/dapur cocok untuk menimbang bahan makanan dalam satuan gram."),
+    ("Alat ukur berat yang digunakan untuk menimbang benda berat seperti sekarung beras adalah …",
+     "timbangan duduk (karung)", ["neraca", "timbangan kue", "meteran pita"],
+     "Timbangan duduk mampu menimbang benda berat hingga puluhan atau ratusan kilogram."),
+    ("Alat ukur berat yang sering digunakan di posyandu untuk menimbang berat bayi adalah …",
+     "timbangan dacin (gantung)", ["neraca", "timbangan duduk", "penggaris"],
+     "Timbangan dacin (timbangan gantung) biasa dipakai di posyandu untuk menimbang balita."),
+]
+
+
+def uk_urai_panjang(r):
+    m = r.randint(1, 9)
+    cm = r.choice([10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95])
+    total = m * 100 + cm
+    if r.random() < 0.5:
+        teks = f"{total} cm = …"
+    elif m == 1 and cm <= 75:
+        nama = r.choice(_NAMA)
+        teks = f"Tinggi badan {nama} adalah {total} cm. Tinggi badan {nama} sama dengan …"
+    else:
+        nama = r.choice(_NAMA)
+        benda = r.choice(["pita", "tali", "kain", "papan"])
+        teks = f"Panjang {benda} milik {nama} adalah {total} cm. Panjang {benda} tersebut sama dengan …"
+    jawab = f"{m} m {cm} cm"
+    salah = [
+        f"{m * 10} m {cm} cm",
+        f"{m} m {cm // 10} cm" if cm % 10 == 0 else f"{m} m {cm + 10 if cm < 90 else cm - 10} cm",
+        f"{total // 10} m" if total % 10 == 0 else f"{m + 1} m {cm} cm",
+        f"{cm} m {m} cm",
+        f"{m + 1} m {100 - cm} cm",
+    ]
+    return teks_pilihan(
+        r, teks, jawab, salah,
+        f"{total} cm = {m * 100} cm + {cm} cm = {m} m {cm} cm (karena 1 m = 100 cm)")
+
+
+def uk_urai_berat(r):
+    kg = r.randint(1, 9)
+    gr = r.choice([100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 750, 800, 900])
+    total = kg * 1000 + gr
+    if r.random() < 0.5:
+        teks = f"{fmt(total)} gram = …"
+    else:
+        benda = r.choice(["paket", "buah", "belanjaan", "tepung", "gula"])
+        teks = f"Berat {benda} adalah {fmt(total)} gram. Berat {benda} tersebut sama dengan …"
+    jawab = f"{kg} kg {gr} gram"
+    salah = [
+        f"{kg * 10} kg {gr} gram",
+        f"{kg} kg {gr // 10} gram",
+        f"{kg + 1} kg {gr} gram",
+        f"{kg} kg {gr + 50} gram",
+        f"{total // 100} kg",
+    ]
+    return teks_pilihan(
+        r, teks, jawab, salah,
+        f"{fmt(total)} gram = {fmt(kg * 1000)} gram + {gr} gram = {kg} kg {gr} gram (karena 1 kg = 1.000 gram)")
+
+
+def uk_gabung_besar_panjang(r):
+    if r.random() < 0.65:
+        a, b = r.randint(1, 15), r.randint(1, 9)
+        return angka(
+            r, f"{a} m + {fmt(b * 100)} cm = … m", a + b,
+            f"1 m = 100 cm, jadi {fmt(b * 100)} cm = {b} m. Maka {a} m + {b} m = {a + b} m",
+            salah=[a + b * 10, a + b * 100, a * 10 + b, abs(a - b)])
+    a, b = r.randint(1, 10), r.randint(1, 8)
+    return angka(
+        r, f"{a} km + {fmt(b * 1000)} m = … km", a + b,
+        f"1 km = 1.000 m, jadi {fmt(b * 1000)} m = {b} km. Maka {a} km + {b} km = {a + b} km",
+        salah=[a + b * 10, a + b * 100, a * 10 + b, abs(a - b)])
+
+
+def uk_gabung_besar_berat(r):
+    if r.random() < 0.65:
+        a, b = r.randint(1, 15), r.randint(1, 9)
+        return angka(
+            r, f"{a} kg + {b * 10} ons = … kg", a + b,
+            f"1 kg = 10 ons, jadi {b * 10} ons = {b} kg. Maka {a} kg + {b} kg = {a + b} kg",
+            salah=[a + b * 10, a * 10 + b, abs(a - b), a + b + 10])
+    a, b = r.randint(1, 12), r.randint(1, 8)
+    return angka(
+        r, f"{a} kg + {fmt(b * 1000)} gram = … kg", a + b,
+        f"1 kg = 1.000 gram, jadi {fmt(b * 1000)} gram = {b} kg. Maka {a} kg + {b} kg = {a + b} kg",
+        salah=[a + b * 10, a + b * 100, a * 10 + b, abs(a - b)])
+
+
+def uk_cerita_panjang(r):
+    if r.random() < 0.5:
+        nama = r.choice(_NAMA)
+        benda = r.choice(["tali pramuka", "pita", "benang layangan", "kayu", "kain"])
+        m = r.randint(1, 9)
+        cm = r.choice([15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 75, 80, 85])
+        jawab = m * 100 + cm
+        return angka(
+            r, f"Panjang {benda} milik {nama} adalah {m} m lebih {cm} cm. "
+               f"Jika dinyatakan dalam satuan cm, panjang {benda} {nama} adalah …",
+            jawab, f"{m} m = {m * 100} cm. Jadi, {m * 100} cm + {cm} cm = {jawab} cm",
+            salah=[m * 1000 + cm, jawab * 10, m + cm, m * 10 + cm], satuan=" cm")
+    n1, n2 = r.sample(_NAMA, 2)
+    benda = r.choice(["pita", "tali", "benang", "kain"])
+    m = r.randint(2, 5)
+    cm = r.choice([10, 20, 25, 30, 40, 50, 60, 70, 75, 80])
+    p1 = m * 100 + cm
+    selisih = r.choice([20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 110, 120])
+    p2 = p1 - selisih
+    return angka(
+        r, f"Panjang {benda} {n1} {m} m {cm} cm, sedangkan panjang {benda} {n2} {p2} cm. "
+           f"Selisih panjang {benda} mereka berdua adalah …",
+        selisih, f"Panjang {benda} {n1} = {m} m {cm} cm = {p1} cm. Selisih = {p1} cm − {p2} cm = {selisih} cm",
+        salah=[selisih + 10, selisih + 100, p1 + p2, selisih + 20], satuan=" cm")
+
+
+def uk_cerita_berat(r):
+    mode = r.randrange(3)
+    if mode == 0:
+        b1, b2 = r.choice([("gula pasir", "tepung terigu"), ("beras", "gula merah"),
+                           ("kentang", "wortel"), ("apel", "jeruk"), ("ikan", "udang")])
+        kg = r.randint(1, 6)
+        gr = r.choice([200, 250, 300, 400, 500, 600, 750, 800])
+        jawab = kg * 1000 + gr
+        return angka(
+            r, f"Ibu membeli {kg} kg {b1} dan {gr} gram {b2}. Berat seluruh belanjaan Ibu adalah …",
+            jawab, f"{kg} kg = {fmt(kg * 1000)} gram. Total = {fmt(kg * 1000)} + {gr} = {fmt(jawab)} gram",
+            salah=[kg * 100 + gr, kg + gr, kg * 1000 + gr * 10, (kg + gr // 100) * 1000], satuan=" gram")
+    if mode == 1:
+        benda, singkat = r.choice([
+            ("sebuah semangka", "semangka"), ("sebuah melon", "melon"), ("sebuah labu", "labu"),
+            ("sebuah nangka", "nangka"), ("sebuah durian", "durian"),
+            ("sekeranjang mangga", "mangga"), ("sekarung kentang", "kentang"),
+        ])
+        kg = r.randint(2, 12)
+        ons = kg * 10
+        return angka(
+            r, f"Berat {benda} adalah {ons} ons. Berat {singkat} tersebut dalam satuan kg adalah …",
+            kg, f"1 kg = 10 ons, maka {ons} ons = {ons} : 10 = {kg} kg",
+            salah=[ons, ons * 10, kg + 10], satuan=" kg")
+    tokoh = r.choice(["Ayah", "Pak Budi", "Pak Tani", "Paman", "Kakek"])
+    hasil = r.choice(["jeruk", "mangga", "rambutan", "apel", "salak", "duku"])
+    half = r.choice([0, 5])
+    k1, k2 = r.randint(1, 3), r.randint(1, 3)
+    ons = k1 * 10 + half
+    gr = k2 * 1000 + half * 100
+    beri = k1 + k2 + (1 if half else 0)
+    sisa = r.randint(1, 6)
+    awal = beri + sisa
+    kg1 = f"{k1},5" if half else str(k1)
+    kg2 = f"{k2},5" if half else str(k2)
+    return angka(
+        r, f"{tokoh} memanen {awal} kg {hasil}. Sebanyak {ons} ons {hasil} diberikan kepada nenek, "
+           f"dan {fmt(gr)} gram dibagikan kepada tetangga. Sisa {hasil} {tokoh} sekarang adalah …",
+        sisa, f"{ons} ons = {kg1} kg dan {fmt(gr)} gram = {kg2} kg. "
+              f"Total dibagikan = {kg1} + {kg2} = {beri} kg. Sisa = {awal} kg − {beri} kg = {sisa} kg",
+        salah=[sisa + 1, sisa + 2, awal - k1 - k2, beri], satuan=" kg")
+
+
+PEMBANGKIT_UKUR["panjang"] += [uk_urai_panjang, uk_gabung_besar_panjang, uk_cerita_panjang]
+PEMBANGKIT_UKUR["berat"] += [uk_urai_berat, uk_gabung_besar_berat, uk_cerita_berat]
+
 
 # ---------------------------------------------------------------- soal cerita
 
@@ -1374,7 +1788,8 @@ PEMBANGKIT = {
     "tambah-kurang": [tk_tambah, tk_tambah_besar, tk_kurang, tk_hilang_tambah, tk_hilang_kurang, tk_campur],
     "perkalian": [kali_1, kali_2, kali_3, kali_10, kali_hilang, kali_tiga],
     "pembagian": [bagi_1, bagi_2, bagi_sisa, bagi_hilang, bagi_10, bagi_campur],
-    "pecahan": [pc_senilai, pc_sederhana, pc_tambah, pc_kurang, pc_banding, pc_campuran, pc_desimal, pc_dari],
+    "pecahan": [pc_senilai, pc_senilai_pilih, pc_sederhana, pc_tambah, pc_kurang, pc_banding,
+                pc_urut, pc_tanda, pc_campuran, pc_desimal, pc_desimal_ke_pecahan, pc_persen, pc_dari],
     "kpk-fpb": [kf_kpk, kf_fpb, kf_faktor, kf_kelipatan, kf_prima, kf_faktorisasi, kf_banyak_faktor],
     "pembulatan": [nt_bulat, nt_nilai_angka, nt_tempat, nt_taksir, nt_banding, nt_panjang],
     "keliling-luas": [kl_keliling_persegi, kl_luas_persegi, kl_keliling_pp, kl_luas_pp, kl_sisi_persegi,
@@ -1383,9 +1798,9 @@ PEMBANGKIT = {
         # jenis kurva
         bd_kurva_gambar, bd_kurva_gambar, bd_kurva_teori,
         # segi banyak beraturan dan tidak beraturan
-        bd_segi_banyak_gambar, bd_segi_banyak_gambar, bd_segi_banyak_teori, bd_sisi, bd_simetri,
+        bd_segi_banyak_gambar, bd_segi_banyak_gambar, bd_segi_banyak_teori, bd_segi_banyak_pasangan, bd_sisi, bd_simetri,
         # segitiga dan segiempat
-        bd_jenis_segitiga, bd_segitiga_sudut, bd_sudut_segitiga, bd_segiempat_gambar, bd_nama, bd_sifat,
+        bd_jenis_segitiga, bd_ciri_segitiga, bd_segitiga_sudut, bd_sudut_segitiga, bd_segiempat_gambar, bd_nama, bd_sifat,
         bd_sisi_berhadapan,
         # komposisi dan dekomposisi
         bd_dekomposisi_segitiga, bd_komposisi_persegi, bd_susun_gambar, bd_susun_teori, bd_susun_teori,
@@ -1393,6 +1808,32 @@ PEMBANGKIT = {
     "pengukuran": [buat for daftar in PEMBANGKIT_UKUR.values() for buat in daftar],
     "soal-cerita": [sc_tambah, sc_kurang, sc_kali, sc_bagi, sc_harga, sc_kembalian, sc_dua_langkah,
                     sc_bus, sc_tabung, sc_rata, sc_lari],
+}
+
+_SATUAN_ASESMEN = [
+    ("m", "cm", 100, 50), ("km", "m", 1000, 25),
+    ("kg", "gram", 1000, 20), ("kg", "ons", 10, 40), ("ons", "gram", 100, 30),
+]
+
+# Kisi-kisi Asesmen Matematika Kelas 4: pecahan, bangun datar, dan pengukuran panjang & berat.
+PEMBANGKIT_ASESMEN = {
+    "pecahan": [
+        pc_urut, pc_urut, pc_tanda, pc_tanda, pc_senilai_pilih, pc_senilai,
+        pc_desimal, pc_desimal_ke_pecahan, pc_persen, pc_persen,
+    ],
+    "bangun-datar": [
+        bd_segi_banyak_teori, bd_segi_banyak_pasangan, bd_segi_banyak_pasangan, bd_segi_banyak_gambar,
+        bd_ciri_segitiga, bd_ciri_segitiga, bd_jenis_segitiga, bd_nama, bd_nama,
+        bd_segiempat_gambar, bd_susun_teori, bd_susun_teori, bd_dekomposisi_segitiga, bd_susun_gambar,
+    ],
+    "pengukuran": [
+        _uk_butir(_ALAT_PANJANG), _uk_butir(_ALAT_BERAT),
+        uk_urai_panjang, uk_urai_panjang, uk_urai_berat,
+        uk_gabung_besar_panjang, uk_gabung_besar_berat, uk_gabung_besar_berat,
+        uk_cerita_panjang, uk_cerita_panjang,
+        uk_cerita_berat, uk_cerita_berat,
+        _uk_turun(_SATUAN_ASESMEN), _uk_naik(_SATUAN_ASESMEN),
+    ],
 }
 
 KODE_TOPIK = [t["kode"] for t in TOPIK]
@@ -1453,4 +1894,6 @@ def buat_latihan(topik, jumlah=JUMLAH_SOAL, rng=None, subtopik=None):
         return rakit({k: PEMBANGKIT_UKUR[k] for k in pilihan}, "_", "_", jumlah, r)
     if subtopik:
         raise ValueError(f"topik {topik} tidak memiliki subtopik")
+    if topik == "asesmen":
+        return rakit(PEMBANGKIT_ASESMEN, "_", "_", jumlah, r)
     return rakit(PEMBANGKIT, topik, "campuran", jumlah, r)

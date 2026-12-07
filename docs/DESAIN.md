@@ -41,6 +41,7 @@ Mengacu pada materi matematika kelas 4 SD:
 | `pengukuran` | Pengukuran | lima subtopik yang bisa dipilih satu atau beberapa sekaligus: **panjang** (km–mm), **berat** (ton–gram), **volume** (kl–ml), **waktu** (abad–detik, jam), **kuantitas** (lusin, kodi, rim, gros). Soal dibagi rata di antara subtopik yang dipilih |
 | `soal-cerita` | Soal Cerita | soal cerita satu dan dua langkah, termasuk uang |
 | `campuran` | Campuran Semua Topik | 20 soal diambil merata dari semua topik di atas |
+| `asesmen` | Latihan Asesmen | paket sesuai kisi-kisi asesmen: pecahan (mengurutkan, membandingkan, senilai, desimal, persen), bangun datar (segi banyak beraturan/tidak beraturan, jenis segitiga & segiempat, komposisi & dekomposisi), dan pengukuran panjang & berat (alat ukur, konversi satuan campuran, soal cerita) |
 
 ### Aturan pembuatan soal
 
