@@ -89,23 +89,26 @@ Sekarang:
 
 ### Prasyarat
 ```bash
-pip install google-generativeai
-pip install langchain-core
-pip install tenacity
+pip install google-genai tenacity
 ```
 
 ### Konfigurasi
-1. Dapatkan API key dari [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Ganti `YOUR_API_KEY` dengan API key Anda di file `math_guru.py`:
-```python
-GOOGLE_API_KEY = "YOUR_API_KEY"
+1. Dapatkan API key dari [Google AI Studio](https://aistudio.google.com/apikey)
+2. Simpan API key di variabel lingkungan `GEMINI_API_KEY` (jangan menulis API key langsung di dalam kode):
+```bash
+# Linux / macOS
+export GEMINI_API_KEY="AIza..."
+
+# Windows PowerShell
+$env:GEMINI_API_KEY = "AIza..."
 ```
+Opsional: ganti model bawaan (`gemini-2.5-flash`) lewat variabel lingkungan `GEMINI_MODEL`.
 
 ### Menjalankan Aplikasi
 1. Download atau clone repository ini
 ```bash
-git clone https://github.com/username/math-guru-ai.git
-cd math-guru-ai
+git clone https://github.com/hidayat365/pintar-matematika.git
+cd pintar-matematika
 ```
 
 2. Jalankan aplikasi
@@ -133,12 +136,11 @@ Kontribusi selalu diterima! Cara berkontribusi:
 
 ## 📝 Lisensi
 
-Proyek ini dilisensikan di bawah MIT License - lihat file [LICENSE](LICENSE) untuk detail.
+Proyek ini dilisensikan di bawah MIT License.
 
 ## 🙏 Kredit
 
-- [Google Generative AI](https://ai.google.dev/)
-- [LangChain](https://www.langchain.com/)
+- [Google Gen AI SDK](https://ai.google.dev/)
 - [Tenacity](https://tenacity.readthedocs.io/)
 
 ## 📞 Dukungan

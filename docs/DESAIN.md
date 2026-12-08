@@ -269,7 +269,7 @@ Baris bisa diklik untuk membuka kembali halaman Hasil lengkap dengan pembahasan.
         │  HTTP + JSON
         ▼
  app.py  ── server HTTP + API + penilaian
-   ├── bank.py   ── daftar mata pelajaran → soal.py (Matematika), soal_inggris.py (Bahasa Inggris)
+   ├── bank.py   ── daftar mata pelajaran → paket soal/ (matematika, inggris, ipas, sunda)
    └── SQLite    ── data/latihan.db
 ```
 
@@ -277,11 +277,14 @@ Baris bisa diklik untuk membuka kembali halaman Hasil lengkap dengan pembahasan.
 
 ```
 app.py              server & API
-soal.py             pembangkit soal Matematika
-soal_inggris.py     pembangkit soal Bahasa Inggris
-soal_ipas.py        pembangkit soal IPAS (kelas 4)
-soal_sunda.py       pembangkit soal Bahasa Sunda (kelas 1)
-bank.py             daftar mata pelajaran; penghubung app.py ke pembangkit soal
+bank.py             daftar mata pelajaran; penghubung app.py ke paket soal
+soal/
+  __init__.py       ekspor paket pembangkit soal
+  umum.py           alat bantu bersama (perakit soal, pilihan ganda, format bilangan, SVG)
+  matematika.py     pembangkit soal Matematika (kelas 4)
+  inggris.py        pembangkit soal Bahasa Inggris (kelas 4)
+  ipas.py           pembangkit soal IPAS (kelas 4)
+  sunda.py          pembangkit soal Bahasa Sunda (kelas 1)
 static/index.html   kerangka halaman
 static/style.css    tampilan
 static/favicon.*    ikon bintang (SVG, ICO) dan apple-touch-icon.png untuk layar utama ponsel

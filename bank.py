@@ -1,17 +1,12 @@
 """Daftar mata pelajaran dan topiknya; pintu tunggal bagi app.py untuk membuat soal."""
 
-import soal
-import soal_inggris
-import soal_ipas
-import soal_sunda
-
-JUMLAH_SOAL = soal.JUMLAH_SOAL
+from soal import JUMLAH_SOAL, inggris, ipas, matematika, sunda
 
 _MAPEL = [
-    {"kode": "matematika", "nama": "Matematika", "kelas": "Kelas 4", "ikon": "🧮", "modul": soal},
-    {"kode": "inggris", "nama": "Bahasa Inggris", "kelas": "Kelas 4", "ikon": "📘", "modul": soal_inggris},
-    {"kode": "ipas", "nama": "IPAS", "kelas": "Kelas 4", "ikon": "🔬", "modul": soal_ipas},
-    {"kode": "sunda", "nama": "Bahasa Sunda", "kelas": "Kelas 1", "ikon": "🎋", "modul": soal_sunda},
+    {"kode": "matematika", "nama": "Matematika", "kelas": "Kelas 4", "ikon": "🧮", "modul": matematika},
+    {"kode": "inggris", "nama": "Bahasa Inggris", "kelas": "Kelas 4", "ikon": "📘", "modul": inggris},
+    {"kode": "ipas", "nama": "IPAS", "kelas": "Kelas 4", "ikon": "🔬", "modul": ipas},
+    {"kode": "sunda", "nama": "Bahasa Sunda", "kelas": "Kelas 1", "ikon": "🎋", "modul": sunda},
 ]
 
 # Untuk dikirim ke browser.

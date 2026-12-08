@@ -5,15 +5,14 @@ Pembagian topik mengikuti buku siswa Kemendikbudristek "My Next Words Grade 4"
 kisi-kisi Tes Sumatif 3 dimasukkan ke unit yang sesuai dan juga tersedia sebagai
 paket latihan tersendiri.
 
-Bentuk soal sama dengan ``soal.py``: dict berisi "teks", "pilihan", "benar",
+Bentuk soal mengikuti ``soal.umum``: dict berisi "teks", "pilihan", "benar",
 "pembahasan", ditambah "gambar" (SVG) atau "bacaan" (teks bacaan) bila ada.
 Soal ditulis dalam bahasa Inggris, pembahasan dalam bahasa Indonesia.
 """
 
-import random
 from math import cos, radians, sin
 
-from soal import JUMLAH_SOAL, _svg, rakit, teks_pilihan
+from .umum import JUMLAH_SOAL, buat_paket, svg as _svg, tandai_kunci as _k, teks_pilihan, teks_svg as _teks_svg
 
 S1, S2, GAB = "Semester 1", "Semester 2", "Gabungan"
 
@@ -53,12 +52,6 @@ TOPIK = [
 
 # ---------------------------------------------------------------- alat bantu
 
-def _k(soal, *kunci):
-    """Beri penanda keunikan untuk soal yang teks pertanyaannya selalu sama."""
-    soal["kunci"] = kunci
-    return soal
-
-
 def _arti(r, kamus, ke_inggris):
     """Soal arti kata dari ``kamus`` {inggris: indonesia}; pengecoh dari kamus yang sama."""
     en, idn = r.choice(list(kamus.items()))
@@ -69,11 +62,6 @@ def _arti(r, kamus, ke_inggris):
     return teks_pilihan(r, f'What is the meaning of "{en}" in Indonesian?', idn,
                         r.sample(sorted({v for v in kamus.values() if v != idn}), 3),
                         f'"{en}" artinya "{idn}"')
-
-
-def _teks_svg(x, y, isi, ukuran=13):
-    return (f'<text x="{x}" y="{y}" font-size="{ukuran}" font-family="sans-serif" font-weight="bold" '
-            f'text-anchor="middle" fill="#1d2440" stroke="none">{isi}</text>')
 
 
 def _dari_bacaan(r, atribut, pembuat):
@@ -1385,9 +1373,4 @@ KODE_TOPIK = [t["kode"] for t in TOPIK]
 
 def buat_latihan(topik, jumlah=JUMLAH_SOAL, rng=None):
     """Buat ``jumlah`` soal Bahasa Inggris berbeda untuk satu unit atau satu paket gabungan."""
-    if topik not in KODE_TOPIK:
-        raise ValueError(f"topik tidak dikenal: {topik}")
-    r = rng or random.Random()
-    if topik in GABUNGAN:
-        return rakit({k: PEMBANGKIT[k] for k in GABUNGAN[topik]}, topik, topik, jumlah, r)
-    return rakit(PEMBANGKIT, topik, None, jumlah, r)
+    return buat_paket(KODE_TOPIK, PEMBANGKIT, GABUNGAN, topik, jumlah=jumlah, rng=rng)

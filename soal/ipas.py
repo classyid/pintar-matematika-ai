@@ -6,14 +6,23 @@ Materi mengikuti kisi-kisi Sumatif 2 IPAS kelas 4 dari sekolah:
 - Bab 4 "Gaya di Sekitar Kita": gaya dan pengaruhnya, macam-macam gaya, manfaat gaya,
   pengaruh gaya gesek terhadap gerak benda.
 
-Bentuk soal sama dengan ``soal.py``: dict berisi "teks", "pilihan", "benar",
+Bentuk soal mengikuti ``soal.umum``: dict berisi "teks", "pilihan", "benar",
 "pembahasan", ditambah "gambar" (SVG) atau "bacaan" bila ada.
 """
 
-import random
 from math import cos, radians, sin
 
-from soal import JUMLAH_SOAL, _svg, angka, fmt, rakit, teks_pilihan
+from .umum import (
+    JUMLAH_SOAL,
+    angka,
+    buat_paket,
+    dari_butir as _dari_butir,
+    fmt,
+    svg as _svg,
+    tandai_kunci as _k,
+    teks_pilihan,
+    teks_svg,
+)
 
 B2 = "Bab 2 · Letak Wilayah pada Peta dan Pemerintahan Daerah"
 B4 = "Bab 4 · Gaya di Sekitar Kita"
@@ -47,20 +56,6 @@ TOPIK = [
 
 # ---------------------------------------------------------------- alat bantu
 
-def _k(soal, *kunci):
-    """Beri penanda keunikan untuk soal yang teks pertanyaannya bisa sama."""
-    soal["kunci"] = kunci
-    return soal
-
-
-def _dari_butir(daftar):
-    """Pembangkit dari daftar butir tetap (teks, jawaban, pengecoh, pembahasan)."""
-    def buat(r):
-        teks, jawab, salah, bahas = r.choice(daftar)
-        return teks_pilihan(r, teks, jawab, r.sample(salah, 3), bahas)
-    return buat
-
-
 def _pilih_satu(kelompok, tanya, bahas, hindari=None):
     """Pembangkit "manakah yang termasuk X": satu contoh benar dari ``kelompok[X]``, tiga dari kelompok lain."""
     def buat(r):
@@ -85,9 +80,7 @@ def _golongkan(kelompok, tanya, bahas, hindari=None):
 
 
 def _teks(x, y, isi, ukuran=8, tebal=True, warna="#1d2440", jangkar="middle"):
-    bobot = ' font-weight="bold"' if tebal else ""
-    return (f'<text x="{x}" y="{y}" font-size="{ukuran}" font-family="sans-serif"{bobot} '
-            f'text-anchor="{jangkar}" fill="{warna}" stroke="none">{isi}</text>')
+    return teks_svg(x, y, isi, ukuran=ukuran, tebal=tebal, warna=warna, jangkar=jangkar)
 
 
 def _tanda(cx, cy):
@@ -1107,9 +1100,4 @@ KODE_TOPIK = [t["kode"] for t in TOPIK]
 
 def buat_latihan(topik, jumlah=JUMLAH_SOAL, rng=None):
     """Buat ``jumlah`` soal IPAS berbeda untuk satu subtopik atau satu paket gabungan."""
-    if topik not in KODE_TOPIK:
-        raise ValueError(f"topik tidak dikenal: {topik}")
-    r = rng or random.Random()
-    if topik in GABUNGAN:
-        return rakit({k: PEMBANGKIT[k] for k in GABUNGAN[topik]}, topik, topik, jumlah, r)
-    return rakit(PEMBANGKIT, topik, None, jumlah, r)
+    return buat_paket(KODE_TOPIK, PEMBANGKIT, GABUNGAN, topik, jumlah=jumlah, rng=rng)

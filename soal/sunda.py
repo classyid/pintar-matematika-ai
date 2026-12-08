@@ -5,13 +5,11 @@ Materi mengikuti buku "Pamekar Diajar Basa Sunda Pikeun Murid SD/MI Kelas I"
 kalimat, dan kosakata diambil dari buku itu; soal ditulis dalam bahasa Sunda,
 pembahasan dalam bahasa Indonesia.
 
-Bentuk soal sama dengan ``soal.py``: dict berisi "teks", "pilihan", "benar",
+Bentuk soal mengikuti ``soal.umum``: dict berisi "teks", "pilihan", "benar",
 "pembahasan", ditambah "bacaan" bila soalnya memakai bacaan.
 """
 
-import random
-
-from soal import JUMLAH_SOAL, rakit, teks_pilihan
+from .umum import JUMLAH_SOAL, buat_paket, teks_pilihan
 
 S1, S2, GAB = "Semester 1", "Semester 2", "Gabungan"
 
@@ -1049,9 +1047,4 @@ KODE_TOPIK = [t["kode"] for t in TOPIK]
 
 def buat_latihan(topik, jumlah=JUMLAH_SOAL, rng=None):
     """Buat ``jumlah`` soal Bahasa Sunda berbeda untuk satu pangajaran atau satu paket gabungan."""
-    if topik not in KODE_TOPIK:
-        raise ValueError(f"topik tidak dikenal: {topik}")
-    r = rng or random.Random()
-    if topik in GABUNGAN:
-        return rakit({k: PEMBANGKIT[k] for k in GABUNGAN[topik]}, topik, topik, jumlah, r)
-    return rakit(PEMBANGKIT, topik, None, jumlah, r)
+    return buat_paket(KODE_TOPIK, PEMBANGKIT, GABUNGAN, topik, jumlah=jumlah, rng=rng)

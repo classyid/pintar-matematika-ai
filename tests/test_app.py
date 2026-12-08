@@ -12,10 +12,48 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import app  # noqa: E402
 import bank  # noqa: E402
-import soal  # noqa: E402
-import soal_inggris  # noqa: E402
-import soal_ipas  # noqa: E402
-import soal_sunda  # noqa: E402
+from soal import (  # noqa: E402
+    inggris as soal_inggris,
+    ipas as soal_ipas,
+    matematika as soal,
+    sunda as soal_sunda,
+    umum as soal_umum,
+)
+
+
+class UjiSoalUmum(unittest.TestCase):
+    def test_alat_bantu_bersama(self):
+        from xml.dom.minidom import parseString
+        self.assertEqual(soal_umum.fmt(12500), "12.500")
+        self.assertEqual(soal_umum.JUMLAH_SOAL, 20)
+        g = soal_umum.svg(soal_umum.teks_svg(10, 20, "Uji", 12))
+        parseString(g)
+        s = soal_umum.tandai_kunci({"teks": "t"}, "k1", 2)
+        self.assertEqual(s["kunci"], ("k1", 2))
+        butir = soal_umum.dari_butir([("Apa?", "A", ["B", "C", "D"], "Karena A.")])
+        hasil = butir(random.Random(1))
+        self.assertEqual(hasil["pilihan"][hasil["benar"]], "A")
+        self.assertEqual(len(set(hasil["pilihan"])), 4)
+
+    def test_math_guru_sintaks_dan_konfigurasi(self):
+        import ast
+        sumber = (Path(__file__).resolve().parent.parent / "math_guru.py").read_text(encoding="utf-8")
+        pohon = ast.parse(sumber)
+        impor = {
+            alias.name
+            for node in ast.walk(pohon)
+            if isinstance(node, ast.Import)
+            for alias in node.names
+        } | {
+            node.module
+            for node in ast.walk(pohon)
+            if isinstance(node, ast.ImportFrom) and node.module
+        }
+        self.assertNotIn("google.generativeai", impor)
+        self.assertNotIn("langchain_core.messages", impor)
+        self.assertIn("google", impor)
+        self.assertIn("GEMINI_API_KEY", sumber)
+        self.assertNotIn("<apikey-Gemini>", sumber)
 
 
 class UjiSoal(unittest.TestCase):
